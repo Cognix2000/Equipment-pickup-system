@@ -7,7 +7,7 @@
 
   <ItemGroup>
     <PackageReference Include="Fido2" Version="4.3.3" />
-    <PackageReference Include="WebPush" Version="1.0.11" />
+    <PackageReference Include="WebPush" Version="1.0.13" />
     <PackageReference Include="Konscious.Security.Cryptography.Argon2" Version="1.3.1" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageReference Include="Otp.NET" Version="1.4.1" />
@@ -19,7 +19,7 @@
     <!-- Força a 13.0.3: o WebPush 1.0.11 puxa a 10.0.3 por transitivo, que tem
          GHSA-5crp-9r3c-p9vr (vulnerabilidade alta), e o NuGetAudit do CI trata
          o advisory como erro. Pode sair quando o WebPush subir a dependência. -->
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
 
   <PropertyGroup>
