@@ -22,3 +22,4 @@ Para registrar uma decisão nova: copie `modelo.md`, use o próximo número e ab
 | [014](0014-resgate-por-pix.md) | Resgate do técnico terceiro por PIX, pelo Asaas | Aceita |
 | [015](0015-login-flexivel.md) | Login flexível (2FA opcional) e sessão longa (30 dias) | Aceita |
 | [016](0016-connection-pool.md) | Connection pool do PostgreSQL (padrão Npgsql, critérios de revisão) | Aceita |
+| [017](0017-geracao-de-senhas.md) | Geração de senhas — distribuição uniforme obrigatória, sem viés de módulo | Aceita |
