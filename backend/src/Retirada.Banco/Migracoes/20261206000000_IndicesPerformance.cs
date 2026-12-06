@@ -13,7 +13,7 @@ namespace Retirada.Banco.Migracoes;
 public sealed class IndicesPerformance : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder) =>
-        migrationBuilder.Sql(Scripts.Ler("0010_indices_performance.sql"));
+        migrationBuilder.Sql(Scripts.Ler("0011_indices_performance.sql"));
 
     protected override void Down(MigrationBuilder migrationBuilder) =>
         migrationBuilder.Sql("""
