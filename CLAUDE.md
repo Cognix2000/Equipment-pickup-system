@@ -37,7 +37,7 @@ Papéis: `gestor`, `financeiro`, `tecnico`, `estoque` e `sistema` (este último 
 
 ## Stack
 
-- **Backend:** .NET 10 com minimal APIs, EF Core 10 (Npgsql + NetTopologySuite) e PostgreSQL 16 com PostGIS. É um **monólito modular** com os módulos `Retirada.Acesso` e `Retirada.Ordens`. O host só chama `AddModuloX`/`MapModuloX`.
+- **Backend:** .NET 11 com minimal APIs, EF Core 10 (Npgsql + NetTopologySuite) e PostgreSQL 16 com PostGIS. É um **monólito modular** com os módulos `Retirada.Acesso` e `Retirada.Ordens`. O host só chama `AddModuloX`/`MapModuloX`.
 - **Frontend:** React 19, Vite, TypeScript, Tailwind 4, TanStack Query, React Router e zod. Os componentes seguem o padrão shadcn em `components/ui`. É uma PWA, com a tela do técnico pensada para celular.
 - **Fotos:** porta `IArmazenamentoDeFotos`, com o adaptador S3 apontando para o SeaweedFS no compose e o de pasta para dev/testes (ADR-011).
 - **Testes:**
@@ -154,6 +154,7 @@ RF10, RF17 e RF20 ainda não têm implementação. Peça a definição antes de 
   | — | Direto na `main`, sem PR: `implantar.yml` ganhou `packages: read` para puxar as imagens do GHCR (`61bb5d5`); `OrdemDto` passou a expor `Plano`, com o contrato `openapi.v1.json` atualizado (`d6c4b6b`, complemento do #73) |
   | — | Login do GHCR no deploy automático isolado em `DOCKER_CONFIG=$RUNNER_TEMP/docker`: o `docker login` com o `github.token` (que vence no fim do job) sobrescrevia o `~/.docker/config.json` do `cladmin` e o `sh deploy/atualizar.sh` manual dava `denied`. O deploy manual usa o token clássico `read:packages` |
   | — | Disco do servidor (84% de uso): `implantar.yml` mantém só os 3 `.env.bak.*` mais recentes a cada deploy; `docker-compose.producao.yml` reduz `max-file` de 5 para 3 nos logs `json-file` de todo serviço |
+  | — | Bump `.NET 10 → 11` pelo Dependabot (PRs #98 e #99) entrou direto na `main` sem PR, acionando a guarda do ADR-006 (issue #100). Conteúdo analisado e aceito: bump válido, 263 testes passam. `CLAUDE.md` atualizado para `.NET 11` no mesmo PR `perf/indices-queries` |
   | — | `v0.3.3` publicada **manual**, fora do workflow "Publicar imagens" (billing do GitHub Actions esgotado, sem spending limit): build local (`docker build`) e `docker push` das imagens `retirada-api`/`retirada-web` para o GHCR, com o token OAuth do `gh` ampliado (`gh auth refresh -s write:packages` na máquina que builda, `-s read:packages` no servidor que puxa). Enquanto o billing não for resolvido, toda nova tag repete esse processo em vez do workflow |
 
 - **Versão:** a última é a `v0.3.3` (no `8bb5383`). Existe também a tag `v.0.3.0`, com ponto extra, criada por engano; não crie outras assim, use sempre `vX.Y.Z`. O agente não tem permissão para criar release: quem cria é o Pedro.
