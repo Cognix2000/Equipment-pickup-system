@@ -50,7 +50,7 @@ internal static partial class Resgates
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE retirada.resgate
                SET situacao = 'pago', gateway_id = coalesce(gateway_id, {pix.GatewayId}), id_fim_a_fim = {Limitar(pix.IdFimAFim, 64)},
-                   comprovante_url = {Limitar(pix.ComprovanteUrl, 500)}, concluido_em = {quando}, pagamento_id = {pagamentoId}
+                   comprovante_url = {ComprovanteHttps(pix.ComprovanteUrl)}, concluido_em = {quando}, pagamento_id = {pagamentoId}
              WHERE id = {resgateId}
             """, ct);
         await transacao.CommitAsync(ct);
@@ -101,6 +101,15 @@ internal static partial class Resgates
 
     private static string? Limitar(string? texto, int tamanho) =>
         texto is null ? null : texto.Length <= tamanho ? texto : texto[..tamanho];
+
+    /// <summary>
+    /// O comprovante vira um link na tela do financeiro e do técnico. Só entra endereço https absoluto (ADR-016):
+    /// `javascript:`, `data:` e qualquer outro esquema viram nulo, e o resgate fica sem link em vez de com um link perigoso.
+    /// Um endereço cortado em 500 caracteres não abre, então o que passa disso também vira nulo.
+    /// </summary>
+    internal static string? ComprovanteHttps(string? url) =>
+        url is { Length: > 0 and <= 500 } && Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
+            ? url : null;
 
     [LoggerMessage(Level = LogLevel.Critical,
         Message = "O gateway confirmou o PIX {GatewayId} de um resgate dado como falho ({ResgateId}). Confira no Asaas: o técnico pode ter recebido duas vezes.")]

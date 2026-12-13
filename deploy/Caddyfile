@@ -14,6 +14,7 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(self), geolocation=(self), microphone=()"
 		-Server
+		# A Content-Security-Policy (hoje em Report-Only) sai do Nginx do app, em frontend/nginx-cabecalhos.conf (ADR-016).
 	}
 
 	# Barreira contra envio gigante. O limite do dia a dia é o da API (10 MB, RN15), que responde com a mensagem

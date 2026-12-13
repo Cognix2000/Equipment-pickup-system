@@ -2,6 +2,7 @@ using System.Text.Json;
 using Retirada.Comum;
 using Retirada.Ordens.Casos;
 using Retirada.Ordens.Dominio;
+using Retirada.Ordens.Infraestrutura;
 using Retirada.Ordens.Infraestrutura.Pagamentos;
 using Retirada.Ordens.Portas;
 using Shouldly;
@@ -31,6 +32,24 @@ public class ResgateTestes
     [InlineData("conta", "123")]
     public void Chave_pix_fora_do_formato_e_recusada(string tipo, string chave) =>
         Codigo(() => ChavePix.Validar(tipo, chave)).ShouldBe("PIX_CHAVE_INVALIDA");
+
+    [Theory]
+    [InlineData("https://comprovante.exemplo.invalid/pix/abc123", "https://comprovante.exemplo.invalid/pix/abc123")]
+    [InlineData("HTTPS://comprovante.exemplo.invalid/x", "HTTPS://comprovante.exemplo.invalid/x")]
+    [InlineData("javascript:alert(1)", null)]
+    [InlineData("JaVaScRiPt:alert(document.cookie)", null)]
+    [InlineData("data:text/html,<script>alert(1)</script>", null)]
+    [InlineData("http://comprovante.exemplo.invalid/x", null)]   // só https
+    [InlineData("//comprovante.exemplo.invalid/x", null)]        // sem esquema
+    [InlineData("/pix/abc123", null)]                            // relativo
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void Comprovante_so_guarda_endereco_https(string? url, string? esperado) =>
+        Resgates.ComprovanteHttps(url).ShouldBe(esperado);
+
+    [Fact]
+    public void Comprovante_maior_que_o_limite_nao_e_guardado_cortado() =>
+        Resgates.ComprovanteHttps("https://comprovante.exemplo.invalid/" + new string('a', 500)).ShouldBeNull();
 
     [Fact]
     public void Celular_com_ddd_00_so_vale_em_simulacao()
