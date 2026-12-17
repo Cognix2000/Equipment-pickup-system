@@ -23,7 +23,7 @@ public static class Papeis
 }
 
 /// <summary>
-/// Vínculo do técnico: decide como ele recebe o repasse. O CLT recebe na folha; o terceiro resgata por PIX.
+/// Vínculo do técnico: informativo (ADR-017): o financeiro paga o repasse de todos por fora.
 /// Os textos batem com o CHECK de usuario.vinculo. Técnico sem vínculo gravado conta como CLT.
 /// </summary>
 public static class Vinculos

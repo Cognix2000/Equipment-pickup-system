@@ -27,22 +27,6 @@ const ordemComPayloads: Ordem = {
   equipamentos: ordemMaria.equipamentos.map((e, i) => (i === 0 ? { ...e, modelo: payloads.modelo } : e)),
 }
 
-const resgateComComprovantePerigoso = {
-  vinculo: 'terceiro',
-  resgateLigado: true,
-  minimoCentavos: 2000,
-  disponivel: { quantidade: 7, valorCentavos: 3500 },
-  chaves: [],
-  resgates: [
-    {
-      id: '0192f000-0000-7000-8000-0000000000f2', valorCentavos: 2500, quantidade: 5, situacao: 'pago',
-      solicitadoEm: '2026-11-05T18:00:00-03:00', concluidoEm: '2026-11-05T18:00:05-03:00',
-      // oxlint-disable-next-line no-script-url -- o payload é o objeto do teste
-      idFimAFim: 'E00000000202611052100abcdefghijk', comprovanteUrl: 'javascript:window.__xss=1', motivoFalha: null,
-    },
-  ],
-}
-
 async function simular(page: Page, papel: 'tecnico' | 'financeiro') {
   // Registrada primeiro, atende por último: tudo que não é listado abaixo responde vazio.
   await page.route('**/api/**', (rota) => rota.fulfill({ status: 204 }))
@@ -56,7 +40,6 @@ async function simular(page: Page, papel: 'tecnico' | 'financeiro') {
       ? rota.fulfill({ json: ordemComPayloads })
       : rota.fulfill({ json: [ordemComPayloads] })
   })
-  await page.route('**/api/resgates/meu', (rota) => rota.fulfill({ json: resgateComComprovantePerigoso }))
 }
 
 /** Nada executou, nada virou elemento e o payload aparece escrito na tela. */
@@ -88,20 +71,3 @@ for (const tela of telas) {
     await conferirQueFoiSoTexto(page, dialogos, tela.texto)
   })
 }
-
-test('XSS: link do comprovante com javascript: não executa', async ({ page }) => {
-  const dialogos: string[] = []
-  page.on('dialog', (d) => {
-    dialogos.push(d.message())
-    void d.dismiss()
-  })
-  await simular(page, 'tecnico')
-  await page.goto('/tecnico/resgate')
-  const link = page.getByRole('link', { name: 'Ver comprovante' })
-  await expect(link).toBeVisible()
-  // O React 19 troca o endereço por um que só lança erro; o que não pode sobrar é o código do payload.
-  expect(await link.getAttribute('href')).not.toContain('__xss')
-  await page.waitForTimeout(300)
-  expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined()
-  expect(dialogos).toEqual([])
-})

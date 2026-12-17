@@ -5,7 +5,7 @@ namespace Retirada.Ordens.Dominio;
 /// <summary>
 /// Repasse ao técnico, como o do entregador de aplicativo: cada retirada conferida pelo estoque vira um crédito,
 /// e o financeiro registra de uma vez o pagamento de tudo o que está em aberto. Técnico CLT ou terceiro recebe igual:
-/// o CLT na folha (o financeiro registra aqui) e o terceiro pelo resgate por PIX (ADR-014, <see cref="RegrasDoResgate"/>).
+/// o financeiro paga por fora, do jeito dele, e registra aqui (ADR-017).
 /// </summary>
 public static class PagamentoDeRepasse
 {

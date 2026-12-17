@@ -33,7 +33,7 @@ internal static class RepassesDosTecnicos
                    count(c.id)::int AS "Quantidade", coalesce(sum(c.valor_centavos), 0)::int AS "ValorCentavos",
                    (SELECT max(p.pago_em) FROM retirada.repasse_pagamento p WHERE p.tecnico_id = u.id) AS "UltimoPagamentoEm"
             FROM retirada.usuario u
-            LEFT JOIN retirada.repasse_credito c ON c.tecnico_id = u.id AND c.pagamento_id IS NULL AND c.resgate_id IS NULL
+            LEFT JOIN retirada.repasse_credito c ON c.tecnico_id = u.id AND c.pagamento_id IS NULL
             WHERE u.papel = 'tecnico'
             GROUP BY u.id, u.nome, u.situacao, u.vinculo
             HAVING u.situacao = 'ativo' OR count(c.id) > 0
@@ -52,7 +52,7 @@ internal static class RepassesDosTecnicos
         var emAberto = await db.Database.SqlQuery<Credito>($"""
             SELECT c.id AS "Id", c.creditado_em AS "CreditadoEm", c.valor_centavos AS "ValorCentavos", o.numero_os AS "NumeroOs", o.bairro AS "Bairro"
             FROM retirada.repasse_credito c LEFT JOIN retirada.ordem o ON o.id = c.ordem_id
-            WHERE c.tecnico_id = {tecnicoId} AND c.pagamento_id IS NULL AND c.resgate_id IS NULL
+            WHERE c.tecnico_id = {tecnicoId} AND c.pagamento_id IS NULL
             ORDER BY c.creditado_em DESC
             """).ToListAsync(ct);
         var pagamentos = await db.Database.SqlQuery<Pagamento>($"""

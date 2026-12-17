@@ -37,37 +37,6 @@ const equipeEmCampo = () => [
   { id: '0192f000-0000-7000-8000-000000000007', nome: 'Técnico Novo', latitude: null, longitude: null, precisaoM: null, registradaEm: null, ordensComEle: 0 },
 ]
 
-/** Resgate do técnico terceiro: chave aprovada, R$ 35,00 para resgatar, um PIX pago e um que não saiu. */
-const meuResgate = (vinculo: 'clt' | 'terceiro' = 'terceiro') => ({
-  vinculo,
-  resgateLigado: true,
-  minimoCentavos: 2000,
-  disponivel: { quantidade: 7, valorCentavos: 3500 },
-  chaves:
-    vinculo === 'terceiro'
-      ? [{ id: '0192f000-0000-7000-8000-0000000000f1', tipo: 'email', mascarada: 'te***@exemplo.invalid', situacao: 'aprovada', cadastradaEm: '2026-11-01T09:00:00-03:00', motivoRecusa: null }]
-      : [],
-  resgates:
-    vinculo === 'terceiro'
-      ? [
-          {
-            id: '0192f000-0000-7000-8000-0000000000f2', valorCentavos: 2500, quantidade: 5, situacao: 'pago',
-            solicitadoEm: '2026-11-05T18:00:00-03:00', concluidoEm: '2026-11-05T18:00:05-03:00',
-            idFimAFim: 'E00000000202611052100abcdefghijk', comprovanteUrl: 'https://comprovante.exemplo.invalid/1', motivoFalha: null,
-          },
-          {
-            id: '0192f000-0000-7000-8000-0000000000f3', valorCentavos: 2000, quantidade: 4, situacao: 'falhou',
-            solicitadoEm: '2026-11-03T18:00:00-03:00', concluidoEm: '2026-11-03T18:00:05-03:00',
-            idFimAFim: null, comprovanteUrl: null, motivoFalha: 'Chave PIX não encontrada.',
-          },
-        ]
-      : [],
-})
-
-const chavesParaAprovar = [
-  { id: '0192f000-0000-7000-8000-0000000000f4', tecnicoId: '0192f000-0000-7000-8000-000000000006', tecnicoNome: 'Técnico Parceiro', tipo: 'email', chave: 'parceiro.pix@exemplo.invalid', cadastradaEm: '2026-11-09T10:00:00-03:00', trocaDeChave: true },
-]
-
 const folhaDoMes = {
   mes: '2026-11',
   totalCentavos: 4500,
@@ -116,14 +85,6 @@ async function simularApi(page: Page, papel: Papel) {
     if (caminho.endsWith('/pagamentos')) return rota.fulfill({ json: { id: '0192f000-0000-7000-8000-0000000000e1', pagoEm: '2026-10-31T10:00:00-03:00', valorCentavos: 1000, quantidade: 2 } })
     return rota.fulfill({ json: detalheDoRepasse })
   })
-  await page.route('**/api/resgates**', (rota) => {
-    const caminho = new URL(rota.request().url()).pathname
-    if (caminho === '/api/resgates/meu') return rota.fulfill({ json: meuResgate() })
-    if (caminho === '/api/resgates/chaves-pix') return rota.fulfill({ json: chavesParaAprovar })
-    if (caminho === '/api/resgates')
-      return rota.request().method() === 'POST' ? rota.fulfill({ json: meuResgate() }) : rota.fulfill({ json: [] })
-    return rota.fulfill({ status: 204 })
-  })
   await page.route('**/api/mapa', (rota) => rota.fulfill({ json: { estilo: 'simulado' } }))
   await page.route('**/api/localizacao/equipe', (rota) => rota.fulfill({ json: equipeEmCampo() }))
   await page.route('**/api/localizacao/minha', (rota) => rota.fulfill({ status: 204 }))
@@ -153,8 +114,7 @@ const telas: { nome: string; rota: string; pronto: string; papel: Papel }[] = [
   { nome: 'importar-planilha', rota: '/financeiro/importar', pronto: 'Escolher arquivo', papel: 'financeiro' },
   { nome: 'equipe', rota: '/gestao/equipe', pronto: '1 técnico em campo agora', papel: 'admin' },
   { nome: 'usuarios', rota: '/gestao/usuarios', pronto: 'Cadastrar e gerar convite', papel: 'admin' },
-  { nome: 'repasses', rota: '/financeiro/repasses', pronto: 'Chaves PIX para aprovar', papel: 'financeiro' },
-  { nome: 'resgate', rota: '/tecnico/resgate', pronto: 'Seus resgates', papel: 'tecnico' },
+  { nome: 'repasses', rota: '/financeiro/repasses', pronto: 'Controle do mês', papel: 'financeiro' },
   { nome: 'minha-conta', rota: '/conta', pronto: 'Cadastrar neste aparelho', papel: 'financeiro' },
   { nome: 'minha-conta-no-celular', rota: '/conta', pronto: 'Cadastrar neste aparelho', papel: 'tecnico' },
   { nome: 'conferir-no-estoque', rota: '/estoque/conferir', pronto: 'Protocolo, número da OS ou SN de um item', papel: 'estoque' },
@@ -878,81 +838,19 @@ test('financeiro e estoque não veem a equipe no mapa', async ({ page }) => {
   await expect(page).not.toHaveURL(/\/gestao\/equipe/)
 })
 
-test('técnico terceiro resgata o saldo por PIX com confirmação e vê o comprovante dos anteriores', async ({ page }) => {
-  await simularApi(page, 'tecnico')
-  let pediu = false
-  const antes = meuResgate()
-  // Depois do pedido, o servidor responde (e continua respondendo) com o PIX a caminho.
-  const depois = {
-    ...antes,
-    disponivel: { quantidade: 0, valorCentavos: 0 },
-    resgates: [{ ...antes.resgates[0], id: '0192f000-0000-7000-8000-0000000000f9', valorCentavos: 3500, situacao: 'enviado', idFimAFim: null, comprovanteUrl: null, concluidoEm: null }, ...antes.resgates],
-  }
-  await page.route('**/api/resgates/meu', (rota) => rota.fulfill({ json: pediu ? depois : antes }))
-  await page.route('**/api/resgates', async (rota) => {
-    if (rota.request().method() !== 'POST') return rota.fallback()
-    expect(rota.request().headers()['x-retirada']).toBe('1')
-    pediu = true
-    await rota.fulfill({ json: depois })
-  })
-  await page.goto('/tecnico/ordens')
-  await page.getByRole('link', { name: 'Resgatar por PIX' }).click()
-
-  await expect(page.getByText('R$ 35,00').first()).toBeVisible()
-  await expect(page.getByText('E00000000202611052100abcdefghijk')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Ver comprovante' })).toHaveAttribute('href', 'https://comprovante.exemplo.invalid/1')
-  await expect(page.getByText('Chave PIX não encontrada. O valor voltou para o seu saldo.')).toBeVisible()
-
-  await page.getByRole('button', { name: 'Resgatar R$ 35,00' }).click()
-  await expect(page.getByText('Mandar R$ 35,00 por PIX para a chave te***@exemplo.invalid?')).toBeVisible()
-  await page.getByRole('button', { name: 'Sim, resgatar' }).click()
-  await expect.poll(() => pediu).toBe(true)
-  await expect(page.getByText('Confirmando com o banco…')).toBeVisible()
-})
-
-test('técnico terceiro troca a chave PIX e espera o financeiro aprovar', async ({ page }) => {
-  await simularApi(page, 'tecnico')
-  let corpo: unknown
-  await page.route('**/api/resgates/minha-chave-pix', async (rota) => {
-    corpo = rota.request().postDataJSON()
-    await rota.fulfill({ json: { id: '0192f000-0000-7000-8000-0000000000fa', tipo: 'cpf', mascarada: '***.456.789-**', situacao: 'pendente', cadastradaEm: '2026-11-10T10:00:00-03:00', motivoRecusa: null } })
-  })
-  await page.goto('/tecnico/resgate')
-  await page.getByRole('button', { name: 'Trocar a chave' }).click()
-  await page.getByLabel('Tipo da chave').selectOption('cpf')
-  await page.getByLabel('Chave', { exact: true }).fill('123.456.789-09')
-  await page.getByRole('button', { name: 'Enviar para aprovação' }).click()
-  await expect.poll(() => corpo).toEqual({ tipo: 'cpf', chave: '123.456.789-09' })
-})
-
-test('técnico CLT não resgata: o repasse vai na folha', async ({ page }) => {
-  await simularApi(page, 'tecnico')
-  await page.route('**/api/resgates/meu', (rota) => rota.fulfill({ json: meuResgate('clt') }))
-  await page.goto('/tecnico/ordens')
-  await expect(page.getByText('Vai no salário, na folha do fim do mês.')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Resgatar por PIX' })).toHaveCount(0)
-  await page.goto('/tecnico/resgate')
-  await expect(page.getByRole('heading', { name: 'Seu repasse vai na folha' })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Resgatar/ })).toHaveCount(0)
-})
-
-test('financeiro aprova a chave PIX nova e vê a folha dos CLT', async ({ page }) => {
+test('financeiro vê o controle do mês com todos os técnicos', async ({ page }) => {
   await simularApi(page, 'financeiro')
-  let aprovou = false
-  await page.route('**/api/resgates/chaves-pix/*/aprovar', async (rota) => {
-    aprovou = true
-    await rota.fulfill({ status: 204 })
-  })
   await page.goto('/financeiro/repasses')
-  const chave = page.getByRole('article', { name: 'Chave PIX de Técnico Parceiro' })
-  await expect(chave.getByText('parceiro.pix@exemplo.invalid')).toBeVisible()
-  await expect(chave.getByText('Troca de chave')).toBeVisible()
-  await chave.getByRole('button', { name: 'Aprovar a chave' }).click()
-  await expect.poll(() => aprovou).toBe(true)
+  const controle = page.getByRole('region', { name: 'Controle do mês' })
+  await expect(controle.getByRole('cell', { name: 'Técnico Demonstração' })).toBeVisible()
+  await expect(controle.getByRole('cell', { name: 'R$ 45,00' }).first()).toBeVisible()
+})
 
-  const folha = page.getByRole('region', { name: 'Folha do mês (CLT)' })
-  await expect(folha.getByRole('cell', { name: 'Técnico Demonstração' })).toBeVisible()
-  await expect(folha.getByRole('cell', { name: 'R$ 45,00' }).first()).toBeVisible()
+test('técnico não vê botão de resgate por PIX: o financeiro paga por fora', async ({ page }) => {
+  await simularApi(page, 'tecnico')
+  await page.goto('/tecnico/ordens')
+  await expect(page.getByRole('region', { name: 'Seu repasse' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Resgatar/ })).toHaveCount(0)
 })
 
 test('gestor cadastra técnico terceiro', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mesDe } from './resgate'
+import { mesDe } from './repasses'
 
 describe('mesDe', () => {
   it('usa o mês de Brasília', () => {

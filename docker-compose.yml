@@ -52,9 +52,6 @@ services:
       Fotos__S3__Bucket: retirada-fotos
       Fotos__S3__Chave: ${FOTOS_CHAVE}
       Fotos__S3__Segredo: ${FOTOS_SEGREDO}
-      # ADR-014: resgate do técnico terceiro por PIX. Na homologação o PIX é simulado: "cai" na hora e nenhum dinheiro sai.
-      Pagamentos__Gateway: simulado
-      Pagamentos__ResgateMinimoCentavos: "500"
       # Push: vazio desativa o recurso (RF — notificações no PWA). Gerar com: npx web-push generate-vapid-keys
       Push__VapidPublicKey: ${PUSH_VAPID_PUBLIC_KEY:-}
       Push__VapidPrivateKey: ${PUSH_VAPID_PRIVATE_KEY:-}
