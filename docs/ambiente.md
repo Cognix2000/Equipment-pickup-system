@@ -70,8 +70,7 @@ Na primeira vez demora alguns minutos, porque monta as imagens. O serviço `migr
 | App (login) | http://localhost:8080/entrar | Porta muda com `WEB_PORTA` no `.env` |
 | App do técnico | http://localhost:8080/tecnico/ordens | Abra no celular ou no modo celular do navegador |
 | Painel do financeiro | http://localhost:8080/financeiro/ordens | |
-| Repasses | http://localhost:8080/financeiro/repasses | Financeiro e gestor: pagamentos, chaves PIX para aprovar, resgates e folha do mês |
-| Resgate do técnico | http://localhost:8080/tecnico/resgate | Técnico terceiro. Na homologação, o PIX é simulado: "cai" na hora |
+| Repasses | http://localhost:8080/financeiro/repasses | Financeiro e gestor: registrar o pagamento do técnico (feito por fora) e o controle do mês |
 | Equipe em campo (mapa) | http://localhost:8080/gestao/equipe | Gestor. Na homologação, o mapa é a cidade simulada |
 | Gestão de usuários | http://localhost:8080/gestao/usuarios | Gestor |
 | Minha conta (chaves de acesso) | http://localhost:8080/conta | Todos |
@@ -87,8 +86,8 @@ A senha de todos é `Demo@Retirada2026`, e só vale para os e-mails `@exemplo.in
 
 | E-mail | Papel | Segundo fator |
 | --- | --- | --- |
-| `tecnico.demo@exemplo.invalid` | Técnico (CLT: recebe na folha) | não |
-| `terceiro.demo@exemplo.invalid` | Técnico (terceiro: resgata por PIX simulado, chave já aprovada) | não |
+| `tecnico.demo@exemplo.invalid` | Técnico (vínculo CLT, só informativo) | não |
+| `terceiro.demo@exemplo.invalid` | Técnico (vínculo terceiro, só informativo) | não |
 | `estoque.demo@exemplo.invalid` | Estoque | não |
 | `financeiro.demo@exemplo.invalid` | Financeiro | sim, no primeiro login |
 | `gestor.demo@exemplo.invalid` | Gestor | sim, no primeiro login |
@@ -97,7 +96,7 @@ Todo papel entra só com a senha. O 2FA (aplicativo autenticador) e a chave de a
 
 ## 4. Desenvolver com recarga automática
 
-O banco fica no Docker, e a API e o app rodam na sua máquina. Toda mudança aparece na hora. O passo a passo está no [README, "Desenvolvimento com recarga automática"](../README.md#desenvolvimento-com-recarga-automática):
+O banco fica no Docker, e a API e o app rodam na sua máquina. Toda mudança aparece na hora. O passo a passo está no [README, "Desenvolver com recarga automática"](../README.md#como-funciona-em-detalhes):
 
 - API em http://localhost:5080;
 - app em http://localhost:5173 (repassa `/api` para a 5080).

@@ -7,7 +7,7 @@
 Uma auditoria (dez/2026) não achou XSS explorável: o React escapa tudo que renderiza, o cookie de sessão não é legível por script, a foto só entra como JPEG reescrito (`Jpeg.Limpar`) e a planilha passa por RN04, RN06 e RN16. Mesmo assim sobraram defesas faltando, que só aparecem no dia em que alguém escorrega:
 
 1. **Sem Content-Security-Policy** em nenhuma camada. Um XSS futuro rodaria sem freio.
-2. **`comprovanteUrl`** (vem do Asaas) ia direto para o `href` do link "Ver comprovante", sem checar o esquema. O React 19 já bloqueia `javascript:`, mas a proteção estava só na biblioteca.
+2. **`comprovanteUrl`** (vem do Asaas) ia direto para o `href` do link "Ver comprovante", sem checar o esquema. O React 19 já bloqueia `javascript:`, mas a proteção estava só na biblioteca. *(Item removido na ADR-017: o resgate por PIX e o `comprovante_url` deixaram de existir.)*
 3. **`innerHTML`** no pino do mapa (`MapaDeOrdens.tsx`). O conteúdo era um número do laço, sem risco, mas o padrão convida a copiar.
 4. **Cabeçalhos do nginx perdidos:** o `add_header` dentro de um `location` cancela os do nível `server`, então `/` e `/assets/` não herdavam nada.
 5. **Nenhum teste nem regra de lint** contra XSS.
@@ -19,7 +19,7 @@ Uma auditoria (dez/2026) não achou XSS explorável: o React escapa tudo que ren
   - `style-src 'self' 'unsafe-inline'`: o MapLibre e o Tailwind escrevem estilo inline. É o único afrouxamento.
   - Mapa real: `https://tiles.openfreemap.org` em `img-src`, `connect-src` e `font-src`; `worker-src 'self' blob:` para o worker do MapLibre e o service worker.
 - **O snippet é incluído em cada `location`** que tem `add_header` próprio (`/`, `/assets/`, `= /sw.js`) e também no nível `server`. Os cabeçalhos antigos (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) foram para o mesmo arquivo, para ficarem em um lugar só. O Caddy continua com o HSTS e o resto; o CSP vem do nginx.
-- **`comprovante_url` só é gravado se for `https://` absoluto e ter até 500 caracteres** (`Resgates.ComprovanteHttps`). Qualquer outra coisa vira `null`: a tela não mostra o link. O limite antigo cortava a URL em 500, o que podia deixar um endereço quebrado; agora descarta.
+- **`comprovante_url` só é gravado se for `https://` absoluto e ter até 500 caracteres** (`Resgates.ComprovanteHttps`). Qualquer outra coisa vira `null`: a tela não mostra o link. O limite antigo cortava a URL em 500, o que podia deixar um endereço quebrado; agora descarta. *(Removido na ADR-017.)*
 - **Sem `innerHTML`:** o pino do mapa é montado com `createElementNS` e `textContent`.
 - **Lint (`frontend/.oxlintrc.json`):** `react/no-danger`, `no-eval`, `no-implied-eval`, `no-new-func` e `no-script-url` como erro.
 - **Teste e2e** (`frontend/e2e/xss.spec.ts`): ordens com `<img onerror>`, `<script>`, `<svg onload>` e `<iframe>` em cliente, endereço, observação, plano e modelo precisam aparecer como texto, sem executar, nas telas do técnico e do painel; o `comprovanteUrl` com `javascript:` não pode executar.
