@@ -21,7 +21,7 @@ public sealed class Usuario : Entidade
     public string Email { get; private set; } = string.Empty;
     // Stryker disable once String : idem
     public string Papel { get; private set; } = string.Empty;
-    /// <summary>Só do técnico: CLT (recebe na folha) ou terceiro (resgata por PIX). Nos outros papéis, nulo.</summary>
+    /// <summary>Só do técnico: CLT ou terceiro, só informativo (ADR-017). Nos outros papéis, nulo.</summary>
     public string? Vinculo { get; private set; }
     public SituacaoUsuario Situacao { get; private set; }
     public string? SenhaHash { get; private set; }
@@ -67,7 +67,7 @@ public sealed class Usuario : Entidade
         };
     }
 
-    /// <summary>O gestor muda o vínculo do técnico (ex.: o terceiro foi contratado CLT). Vale para os próximos resgates.</summary>
+    /// <summary>O gestor muda o vínculo do técnico (ex.: o terceiro foi contratado CLT).</summary>
     public void DefinirVinculo(string vinculo, DateTimeOffset agora)
     {
         if (Papel != Papeis.Tecnico)
@@ -76,7 +76,7 @@ public sealed class Usuario : Entidade
         AtualizadoEm = agora;
     }
 
-    /// <summary>Técnico sem vínculo informado entra como CLT, o caminho sem resgate por PIX.</summary>
+    /// <summary>Técnico sem vínculo informado entra como CLT, o padrão.</summary>
     private static string? VinculoDoPapel(string papel, string? vinculo)
     {
         if (papel != Papeis.Tecnico)

@@ -9,7 +9,7 @@ import { Badge, type TomDoSelo } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
 import { linkDeConvite, rotuloDoPapel, usuarioNaLista, usuariosQuery, type LinkDeConvite, type UsuarioNaLista } from '@/features/acesso/acesso'
-import { rotuloDoVinculo } from '@/features/repasses/resgate'
+import { rotuloDoVinculo } from '@/features/repasses/repasses'
 import { enviar, ErroDaApi } from '@/lib/api'
 import { classeDoInput } from '@/components/ui/input'
 import { AvisoDeErro, Campo } from '@/paginas/acesso/LayoutDeAcesso'
@@ -73,7 +73,7 @@ function LinhaDoUsuario({ usuario: u, aoConvidar }: { usuario: UsuarioNaLista; a
     mutationFn: () => enviar(`/api/usuarios/${u.id}/convite`, undefined, linkDeConvite),
     onSuccess: aoConvidar,
   })
-  // CLT recebe na folha; terceiro resgata por PIX. Muda só daqui para a frente.
+  // O vínculo é só informativo (ADR-017): o financeiro paga todo mundo por fora.
   const vinculo = useMutation({
     mutationFn: (novo: 'clt' | 'terceiro') => enviar(`/api/usuarios/${u.id}/vinculo`, { vinculo: novo }),
     onSuccess: () => clienteDeConsultas.invalidateQueries({ queryKey: usuariosQuery.queryKey }),
@@ -206,7 +206,7 @@ function CadastroDeUsuario({ aoCadastrar }: { aoCadastrar: (nome: string, link: 
           </select>
         </Campo>
         {ehTecnico && (
-          <Campo id="vinculo" rotulo="Vínculo" ajuda="CLT recebe o repasse na folha. Terceiro resgata por PIX, na hora, o que o estoque já conferiu.">
+          <Campo id="vinculo" rotulo="Vínculo" ajuda="Só informativo: o financeiro paga o repasse de todos por fora e registra no sistema.">
             <select id="vinculo" className={classeDoInput} aria-describedby="vinculo-ajuda" {...register('vinculo')}>
               <option value="clt">CLT</option>
               <option value="terceiro">Terceiro (PJ)</option>

@@ -19,6 +19,7 @@ Para registrar uma decisão nova: copie `modelo.md`, use o próximo número e ab
 | [011](0011-armazenamento-das-fotos.md) | Armazenamento das fotos da retirada | Aceita |
 | [012](0012-chave-de-acesso.md) | Chave de acesso (passkey) no lugar do aplicativo autenticador | Aceita |
 | [013](0013-backup.md) | Backup diário cifrado, com cópia fora do servidor | Aceita |
-| [014](0014-resgate-por-pix.md) | Resgate do técnico terceiro por PIX, pelo Asaas | Aceita |
+| [014](0014-resgate-por-pix.md) | Resgate do técnico terceiro por PIX, pelo Asaas | Substituída por 017 |
 | [015](0015-login-flexivel.md) | Login flexível (2FA opcional) e sessão longa (30 dias) | Aceita |
-| [016](0016-endurecimento-contra-xss.md) | Endurecimento contra XSS (CSP em Report-Only, comprovante https, sem innerHTML) | Aceita |
+| [016](0016-endurecimento-contra-xss.md) | Endurecimento contra XSS (CSP em Report-Only, sem innerHTML) | Aceita |
+| [017](0017-sem-resgate-por-pix-e-resiliencia.md) | Sem resgate por PIX e resiliência (timeout e circuit breaker) nas chamadas externas | Aceita |

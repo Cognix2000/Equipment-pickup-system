@@ -11,8 +11,8 @@ using Retirada.Ordens.Infraestrutura;
 namespace Retirada.Ordens.Casos;
 
 /// <summary>
-/// O que entra na folha de cada técnico CLT no mês (horário de Brasília): as retiradas que o estoque conferiu no
-/// mês e quanto ainda falta registrar como pago. O financeiro leva isso para a folha e registra o pagamento.
+/// O que entra no controle interno de cada técnico no mês (CLT ou terceiro, ADR-017) (horário de Brasília): as retiradas que o estoque conferiu no
+/// mês e quanto ainda falta registrar como pago. O financeiro paga por fora e registra o pagamento.
 /// </summary>
 internal static class FolhaDoMes
 {
@@ -22,7 +22,7 @@ internal static class FolhaDoMes
     public static void Mapear(IEndpointRouteBuilder grupo) =>
         grupo.MapGet("/folha", ExecutarAsync)
             .RequireAuthorization(Politicas.Financeiro)
-            .WithSummary("Repasse do mês dos técnicos CLT, para a folha (mes=AAAA-MM; sem ele, o mês atual)");
+            .WithSummary("Repasse do mês de todos os técnicos, para o controle interno (mes=AAAA-MM; sem ele, o mês atual)");
 
     private static async Task<Ok<Resposta>> ExecutarAsync(string? mes, OrdensDbContext db, TimeProvider relogio, CancellationToken ct)
     {
@@ -35,7 +35,7 @@ internal static class FolhaDoMes
                    coalesce(sum(c.valor_centavos) FILTER (WHERE c.pagamento_id IS NULL), 0)::int AS "EmAbertoCentavos"
               FROM retirada.usuario u
               JOIN retirada.repasse_credito c ON c.tecnico_id = u.id AND c.creditado_em >= {de} AND c.creditado_em < {ate}
-             WHERE u.papel = 'tecnico' AND coalesce(u.vinculo, 'clt') = 'clt'
+             WHERE u.papel = 'tecnico'
              GROUP BY u.id, u.nome, u.situacao
              ORDER BY u.nome
             """).ToListAsync(ct);

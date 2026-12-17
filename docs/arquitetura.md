@@ -51,7 +51,7 @@ Os testes de arquitetura (NetArchTest, `tests/Retirada.Arquitetura.Testes`) gara
 flowchart TB
     Host["Retirada.Api<br/>host: Program.cs, CSRF, sessão, limite de requisições, erros"]
     Acesso["Retirada.Acesso<br/>login, 2FA, chave de acesso, usuários, convites"]
-    Ordens["Retirada.Ordens<br/>ordens, importação, contato, fotos, conferência, repasse, resgate por PIX, localização"]
+    Ordens["Retirada.Ordens<br/>ordens, importação, contato, fotos, conferência, repasse, localização"]
     Comum["Retirada.Comum<br/>Entidade, RegraDeNegocioException, papéis e políticas"]
     BancoProj["Retirada.Banco<br/>migrações (Scripts/NNNN_*.sql)"]
 
@@ -176,28 +176,43 @@ flowchart LR
   **Modo 3D:** no mapa real (OpenFreeMap / OpenMapTiles), o técnico pode trocar para 3D pelo botão no canto do mapa. Um layer de `fill-extrusion` sobre a source `openmaptiles` eleva os prédios pela `render_height` do OpenMapTiles (ou 3 m × andares, quando só o número de andares vem). A preferência fica em `localStorage` (chave `mapa:modo3d`). A cidade simulada não tem prédios, então o botão não aparece.
 - **Localização do técnico:** `useCompartilharPosicao` (em `LayoutTecnico`) usa `watchPosition` só com o app visível e manda para `POST /api/localizacao/minha` a cada 30 s, ou antes se andou 75 m. O gestor vê em `/gestao/equipe` (`GET /api/localizacao/equipe`, atualiza a cada 15 s). Estoque e financeiro não têm acesso.
 
-## Resgate por PIX (ADR-014)
+## Repasse ao técnico (ADR-017)
 
-O técnico terceiro resgata o saldo das retiradas conferidas. O dinheiro sai pelo Asaas, atrás da porta `IGatewayDePagamento`; na homologação, o adaptador é o simulado. Quem diz que o PIX caiu é o aviso do gateway, e não a resposta do pedido:
+O sistema só faz a conta e guarda o registro. O dinheiro não passa por ele: o financeiro paga o técnico por fora, do jeito dele.
 
 ```mermaid
 sequenceDiagram
-    participant T as App do técnico
+    participant E as Estoque
     participant A as API
     participant BD as PostgreSQL
-    participant G as Asaas
-    T->>A: POST /api/resgates
-    A->>BD: grava o resgate "solicitado" e reserva os créditos (uma transação)
-    A->>G: POST /v3/transfers (externalReference = id do resgate)
-    G-->>A: transferência PENDENTE → resgate "enviado"
-    G->>A: POST /api/webhooks/asaas/validacao
-    A-->>G: APPROVED só se bate com um resgate em andamento
-    G->>A: POST /api/webhooks/asaas/eventos (TRANSFER_DONE + ID de Fim a Fim)
-    A->>BD: resgate "pago" vira repasse_pagamento (ou "falhou" e o crédito volta)
-    T->>A: GET /api/resgates/meu (a cada 5 s enquanto está a caminho)
+    participant F as Financeiro
+    participant T as App do técnico
+    E->>A: conferir a retirada
+    A->>BD: grava o crédito de R$ 5,00 (repasse_credito), um por ordem
+    T->>A: GET /api/repasses/meu
+    A-->>T: quanto tem a receber
+    F->>F: paga o técnico por fora
+    F->>A: POST /api/repasses/{tecnicoId}/pagamentos
+    A->>BD: junta os créditos em aberto num repasse_pagamento (uma transação)
+    T->>A: GET /api/repasses/meu
+    A-->>T: aviso do pagamento registrado
 ```
 
-Os webhooks não têm sessão nem o cabeçalho anti-CSRF: o token `asaas-access-token` é que autentica. A rotina de 5 min concilia o resgate que ficou parado.
+Clique duplo não paga duas vezes: o segundo pedido não acha saldo. O **Controle do mês** (`GET /api/repasses/folha`) lista todos os técnicos, CLT ou terceiro, com o que foi conferido e o que falta registrar. O vínculo é só informação.
+
+## Resiliência nas chamadas externas (ADR-017)
+
+Serviço lento é pior que serviço parado: segura a requisição e esgota conexões. Por isso toda chamada a serviço externo usa um `HttpClient` nomeado com **timeout curto** e **circuit breaker**. Hoje só o push (Google, Apple, Mozilla) tem esse tipo de chamada, em `Retirada.Acesso/Seguranca/ServicoDeNotificacoes.cs`:
+
+| Parâmetro | Valor |
+| --- | --- |
+| Timeout por chamada | 5 s |
+| Circuito abre com | 50% de falhas, no mínimo 5 chamadas em 30 s |
+| Circuito fica aberto | 30 s (as chamadas falham na hora) |
+| Orçamento do envio inteiro | 10 s |
+| Retry | nenhum (repetir notificaria duas vezes) |
+
+404 e 410 do serviço de push (aparelho que desinstalou o app) não contam como falha. Os testes ficam em `tests/Retirada.Acesso.Testes/ClienteDePushTestes.cs`. O S3 das fotos é interno (SeaweedFS) e o banco não se resolve com circuit breaker, então ficam de fora.
 
 ## Onde mexer para…
 
@@ -206,6 +221,6 @@ Os webhooks não têm sessão nem o cabeçalho anti-CSRF: o token `asaas-access-
 | Uma ação nova na ordem | O método em `Dominio/Ordem.cs`, um arquivo em `Casos/` usando `ComandoDaOrdem`, o mapeamento em `ModuloOrdens.cs`, os testes de domínio e de API, e o contrato |
 | Uma consulta nova | Um arquivo em `Casos/` (SQL ou EF, sem passar pelo agregado), o mapeamento e o contrato |
 | Uma tabela nova | Uma migração SQL nova ([comandos.md](comandos.md#banco)) e o [modelo-de-dados.md](modelo-de-dados.md) |
-| Um gateway de pagamento novo | Um adaptador de `Portas/IGatewayDePagamento.cs` em `Infraestrutura/Pagamentos/` e a escolha em `ModuloOrdens.cs` (`Pagamentos:Gateway`). Os avisos dele entram como `Casos/WebhooksDoAsaas.cs` |
+| Chamar um serviço externo novo | `AddHttpClient` nomeado com timeout e circuit breaker, como `ServicoDeNotificacoes.AddClienteDePush`, e testes com um servidor falso lento e outro que falha ([ADR-017](adr/0017-sem-resgate-por-pix-e-resiliencia.md)) |
 | Um parâmetro ajustável | `ParametrosDasOrdens` em `ComandoDaOrdem.cs` e a leitura da configuração em `ModuloOrdens.cs` (ex.: `Ordens:ValorPorRetiradaCentavos`) |
 | Uma tela nova | A tela em `paginas/`, a consulta em `features/`, a rota em `rotas.tsx` e o teste em `e2e/telas.spec.ts` (acessibilidade e larguras) |

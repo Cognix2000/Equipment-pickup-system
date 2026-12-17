@@ -7,7 +7,7 @@ Instruções para agentes de IA (Claude, Codex, Cursor, Copilot, Gemini e outros
 Sistema da Netwise, provedor de internet FTTH, para **retirar os equipamentos de clientes inadimplentes**. Ele substitui a planilha do financeiro: importa as ordens do HubSoft, o gestor designa ao técnico, o técnico recolhe com GPS e fotos, o estoque confere e o financeiro dá a baixa e paga o repasse do técnico.
 
 Stack:
-- backend em .NET 10 (monólito modular, minimal APIs, EF Core);
+- backend em .NET (monólito modular, minimal APIs, EF Core);
 - PostgreSQL com PostGIS;
 - PWA em React 19.
 

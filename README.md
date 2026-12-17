@@ -1,64 +1,129 @@
 # Retirada Netwise
 
-Sistema de retirada de equipamentos de clientes rescindidos, substituindo a planilha do financeiro.
-Este repositório é o esqueleto do incremento 1, com:
+Sistema da **Netwise** (provedor de internet FTTH) para **retirar os equipamentos de clientes inadimplentes**. Ele substitui a planilha do financeiro: a ordem entra, o técnico recolhe com GPS e fotos, o estoque confere e o financeiro dá a baixa e registra o repasse do técnico.
 
-- API .NET 10;
-- PWA em React;
-- PostgreSQL com PostGIS no Docker.
+Tudo roda com **dados fictícios** fora da produção: nenhum dado real de cliente entra no repositório.
 
-Tudo roda com dados fictícios: nenhum dado real de cliente entra aqui.
+## O fluxo
 
-## Como rodar
-
-Primeira vez? Instale as ferramentas com [docs/ambiente.md](docs/ambiente.md). Todos os documentos estão listados em [docs/README.md](docs/README.md).
-
-### Tudo no Docker (homologação)
-
-```bash
-sh ferramentas/criar-env.sh homologacao   # cria o .env com senhas aleatórias (não existe arquivo de exemplo)
-docker compose up --build
+```mermaid
+flowchart LR
+    A["Financeiro<br/>importa a planilha do HubSoft<br/>ou cadastra à mão"] --> B["Em carência<br/>48 h"]
+    B --> C["Disponível"]
+    C --> D["Gestor designa<br/>ao técnico"]
+    D --> E["Técnico recolhe<br/>séries, GPS e fotos"]
+    E --> F["Estoque confere<br/>item a item"]
+    F --> G["Financeiro dá a baixa<br/>no HubSoft"]
+    F --> H["Crédito de R$ 5,00<br/>para o técnico"]
+    H --> I["Financeiro paga por fora<br/>e registra o pagamento"]
 ```
 
-Depois de subir, os endereços são estes:
+Fora do caminho feliz: **encerrada sem retirada** (3 visitas sem sucesso ou 10 dias sem resposta), **cancelada** e **devolvida na loja**. O histórico de cada ordem só cresce (ninguém apaga) e mostra o papel de quem fez, nunca o nome.
+
+## O que cada pessoa faz
+
+| Papel | Faz |
+| --- | --- |
+| **Financeiro** | Importa a planilha (com prévia) ou cadastra a ordem à mão, libera antes da carência, cancela, registra contato, dá a baixa no HubSoft e **registra o pagamento do repasse** |
+| **Gestor** | Designa a ordem ao técnico, vê a equipe no mapa (3D), gerencia usuários por convite e tem tudo do financeiro |
+| **Técnico** | No celular: lista por proximidade, rota no Google Maps ou Waze, liga e marca o resultado, registra a retirada (séries, GPS, fotos) ou a visita sem sucesso, vê quanto tem a receber |
+| **Estoque** | Confere o que chegou, item a item, e registra a devolução na loja (inteira ou parcial) |
+
+Entrada: senha. O 2FA por aplicativo e a **chave de acesso** (digital ou rosto) são opcionais e se ligam em **Minha conta**. A sessão dura 30 dias. Avisos por **notificação push** no PWA quando uma ordem é designada.
+
+## Rodar em 2 minutos (homologação)
+
+```bash
+sh ferramentas/criar-env.sh homologacao   # cria o .env com senhas aleatórias
+docker compose up --build                 # banco, migrações, dados fictícios, API, app e fotos
+```
 
 | O quê | Endereço |
 | --- | --- |
 | Login | http://localhost:8080/entrar |
 | App do técnico | http://localhost:8080/tecnico/ordens |
-| Painel do financeiro | http://localhost:8080/financeiro/ordens (clique na OS para abrir a ordem) |
+| Painel do financeiro | http://localhost:8080/financeiro/ordens |
+| Repasses | http://localhost:8080/financeiro/repasses |
+| Equipe em campo (mapa) | http://localhost:8080/gestao/equipe |
 | Gestão de usuários | http://localhost:8080/gestao/usuarios |
 | Saúde da API | http://localhost:8080/health |
 
-O serviço `migrador` aplica as migrações e a carga fictícia (`db/dados-ficticios/demo.sql`) e depois sai. A API só sobe se ele terminar bem.
+Os usuários fictícios (`@exemplo.invalid`) entram com a senha `Demo@Retirada2026`, que só vale para esses e-mails:
 
-### Entrar na homologação
+| Usuário | Papel |
+| --- | --- |
+| `tecnico.demo@exemplo.invalid`, `terceiro.demo@exemplo.invalid` | Técnico |
+| `estoque.demo@exemplo.invalid` | Estoque |
+| `financeiro.demo@exemplo.invalid` | Financeiro |
+| `gestor.demo@exemplo.invalid` | Gestor |
 
-Os usuários fictícios (`@exemplo.invalid`) recebem a senha `Demo@Retirada2026` quando o migrador roda com `--dados-ficticios`. Isso só vale para esses e-mails; ninguém real recebe senha padrão.
+Primeira vez na máquina? Instale as ferramentas com [docs/ambiente.md](docs/ambiente.md). Para apresentar o sistema: [docs/roteiro-de-demonstracao.md](docs/roteiro-de-demonstracao.md).
 
-| Usuário | Papel | 2FA |
+## Documentação
+
+| Quero | Leia |
+| --- | --- |
+| O mapa de tudo | [docs/README.md](docs/README.md) |
+| Regras, padrões e armadilhas (também para agentes de IA) | [CLAUDE.md](CLAUDE.md) e [AGENTS.md](AGENTS.md) |
+| Como as partes se ligam | [docs/arquitetura.md](docs/arquitetura.md) |
+| Tabelas e regras do banco | [docs/modelo-de-dados.md](docs/modelo-de-dados.md) |
+| Por que cada decisão foi tomada | [docs/adr](docs/adr/README.md) |
+| Colocar no ar, atualizar, backup | [docs/implantacao.md](docs/implantacao.md) |
+| Comandos do dia a dia | [docs/comandos.md](docs/comandos.md) |
+| Branch, commit, PR e definição de pronto | [CONTRIBUTING.md](CONTRIBUTING.md) |
+
+## Tecnologia
+
+| Parte | O que usa |
+| --- | --- |
+| API | C# em .NET (alvo `net10.0`, imagens Docker .NET 11), minimal APIs, EF Core, **monólito modular** (`Retirada.Acesso` e `Retirada.Ordens`) |
+| Banco | PostgreSQL 16 com PostGIS; o SQL revisado é a primeira migração |
+| App | PWA em React 19, TypeScript, Vite, Tailwind 4, TanStack Query, MapLibre (mapa real e 3D), componentes no padrão shadcn/ui |
+| Fotos | Armazenamento compatível com S3 (SeaweedFS), sem EXIF |
+| Produção | Caddy com HTTPS automático, nginx no app, imagens do GHCR, deploy por tag |
+| Observabilidade | OpenTelemetry, Grafana, Loki, Tempo e Prometheus |
+
+## Segurança e LGPD
+
+- **Só dados fictícios** em código, teste, doc e captura. Telefones com DDD `00`, e-mails `@exemplo.invalid`.
+- **A importação descarta CPF/CNPJ, e-mail, plano em texto e PPPoE** (RN04). A observação copia só campos rotulados seguros. Proteção contra fórmula no Excel (RN06).
+- **A foto é guardada sem EXIF** e servida como JPEG reescrito (RN14).
+- **XSS:** o React escapa o que mostra; o cookie é `HttpOnly` e `SameSite=Strict`; há CSP (em modo de observação), lint contra `dangerouslySetInnerHTML` e `eval`, e teste e2e com payloads ([ADR-016](docs/adr/0016-endurecimento-contra-xss.md)).
+- **Chamadas a serviços externos** têm timeout curto e circuit breaker, como o push ([ADR-017](docs/adr/0017-sem-resgate-por-pix-e-resiliencia.md)).
+- **O sistema não paga ninguém:** o financeiro paga o técnico por fora e registra o pagamento ([ADR-017](docs/adr/0017-sem-resgate-por-pix-e-resiliencia.md)).
+- Terceiros veem o mínimo de dados do cliente. WhatsApp só o oficial: o sistema registra o contato, não envia mensagem.
+
+## Testes
+
+| Tipo | Comando | No CI |
 | --- | --- | --- |
-| `tecnico.demo@exemplo.invalid` | Técnico | não |
-| `financeiro.demo@exemplo.invalid` | Financeiro | sim (configura no 1º login) |
-| `gestor.demo@exemplo.invalid` | Gestor | sim (configura no 1º login) |
-
-Para o 2FA, cadastre a digital ou o rosto do aparelho (chave de acesso) no primeiro login, ou use um aplicativo autenticador (Google Authenticator, Microsoft Authenticator, etc.). A chave de acesso funciona em `http://localhost:8080`; por outro endereço sem HTTPS, só o aplicativo.
-
-### Produção
-
-O servidor roda com HTTPS automático (Caddy) e as imagens prontas do GHCR. O passo a passo, do servidor vazio ao primeiro gestor, está em [docs/implantacao.md](docs/implantacao.md).
-
-### Primeiro gestor em produção
-
-Em produção não há carga fictícia. O primeiro gestor entra por convite, gerado na linha de comando:
+| Tudo, como o CI | `./testar.sh` (`./testar.sh rapido` no meio do trabalho) | Todo PR |
+| Unidade, arquitetura e contrato da API | `cd backend && dotnet test` | Todo PR |
+| Integração com o banco e a API inteira | `RETIRADA_TESTE_BANCO=... dotnet test` | Todo PR |
+| Adaptador S3 das fotos contra um S3 de verdade | `RETIRADA_TESTE_S3=http://localhost:8333 dotnet test` | Todo PR |
+| Telas: ponta a ponta, visual, acessibilidade e XSS | `cd frontend && npm run test:e2e` | Todo PR |
+| Mutação do domínio (mínimo 80%) | `cd backend && dotnet tool restore && dotnet stryker --config-file stryker-config.json` | Antes da versão |
+| Carga e estresse | `k6 run testes-carga/ordens.js` (`CENARIO=estresse`) | Antes da versão |
+| Segurança | CodeQL e Dependabot; OWASP ZAP | Todo PR; antes da versão |
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.producao.yml run --rm migrador convidar-gestor --nome "Nome do Gestor" --email gestor@empresa --url https://retirada.exemplo
+cd backend && dotnet test                           # domínio, arquitetura e contrato; os de banco ficam ignorados
+RETIRADA_TESTE_BANCO="Host=localhost;Database=retirada_teste;Username=retirada_dono;Password=...;GSS Encryption Mode=Disable" dotnet test
+
+cd frontend
+npm test                                            # Vitest
+npm run test:e2e                                    # Playwright em 390, 820 e 1280 px, com axe
+npm run storybook                                   # componentes nas três larguras
 ```
 
-O comando mostra o link (vale 48 h, uma vez só). A partir daí, o gestor cadastra os outros usuários pela tela de gestão.
+`RETIRADA_TESTE_BANCO` tem de apontar para um banco **de teste** com PostGIS. Os testes de banco criam registros nele.
 
-### Importar a planilha
+**Capturas de referência:** na primeira execução, o Playwright cria as capturas que faltam e passa. As capturas locais (`e2e/**-snapshots/`) não vão para o commit.
+
+## Como funciona, em detalhes
+
+<details>
+<summary><strong>Importar a planilha</strong></summary>
 
 Em **Importar**, o financeiro envia o arquivo e vê a prévia linha a linha antes de gravar: ordens novas, atualizações, pendências, linhas com erro e colunas descartadas. Nada entra sem a confirmação.
 
@@ -69,7 +134,10 @@ Em **Importar**, o financeiro envia o arquivo e vê a prévia linha a linha ante
 
 A prévia guarda só o resumo e o hash do arquivo. Na confirmação, o PWA manda o mesmo arquivo de novo, e o servidor confere o hash antes de gravar. Assim, nenhum dado pessoal fica parado entre a prévia e a confirmação.
 
-### Fotos da retirada
+</details>
+
+<details>
+<summary><strong>Fotos da retirada</strong></summary>
 
 Na retirada, o técnico fotografa os equipamentos recolhidos (pelo menos uma foto) e, se a série de algum item for diferente da cadastrada, a etiqueta desse item (RN14). Cada foto é enviada assim que é tirada, então um sinal fraco só atrasa a foto que falhou, que fica com "Tentar de novo". O financeiro e o estoque veem as fotos no detalhe da ordem.
 
@@ -78,7 +146,10 @@ Na retirada, o técnico fotografa os equipamentos recolhidos (pelo menos uma fot
 - No desenvolvimento sem Docker, as fotos ficam numa pasta temporária (`Fotos__Pasta` muda o lugar).
 - **Backup:** o volume `fotos` guarda a prova das retiradas. O `deploy/backup.sh` copia as fotos junto com o banco, as chaves e o `.env`, todo dia ([docs/implantacao.md, "Backup automático"](docs/implantacao.md#backup-automático)).
 
-### Contato com o cliente
+</details>
+
+<details>
+<summary><strong>Contato com o cliente</strong></summary>
 
 Na ordem, o técnico toca em **Ligar** e, ao voltar, marca como foi: atendeu, não atendeu, caixa postal ou número não existe (RN10). Cada registro vira uma tentativa de contato e uma linha no histórico. O resultado também marca o telefone: um número dado como inexistente deixa de oferecer a ligação.
 
@@ -86,7 +157,10 @@ Na ordem, o técnico toca em **Ligar** e, ao voltar, marca como foi: atendeu, n�
 - O app só oferece ligar de segunda a sábado, das 8h às 18h (horário de Brasília). Um registro feito fora desse horário é aceito, mas fica marcado (`fora_da_janela`) para o gestor ver.
 - O histórico guarda só o id do telefone, nunca o número.
 
-### A ordem no painel
+</details>
+
+<details>
+<summary><strong>A ordem no painel</strong></summary>
 
 No painel, a lista de ordens leva ao detalhe de cada uma: cliente, endereço, telefones com o que já se sabe deles (linha que atende, número inexistente, tem WhatsApp), itens, histórico e **o que fazer agora**, conforme a situação e o papel:
 
@@ -100,7 +174,10 @@ No painel, a lista de ordens leva ao detalhe de cada uma: cliente, endereço, te
 
 O estoque vê a ordem, mas sem essas ações. O servidor confere tudo de novo: a tela só esconde o que não vale.
 
-### Rotinas automáticas
+</details>
+
+<details>
+<summary><strong>Rotinas automáticas</strong></summary>
 
 A API roda sozinha, a cada 5 minutos, o que não depende de ninguém clicar:
 
@@ -109,11 +186,31 @@ A API roda sozinha, a cada 5 minutos, o que não depende de ninguém clicar:
 
 Com mais de uma instância da API, cada ordem é liberada uma vez só: a rotina trava as linhas que pega e pula as que outra ação está mudando. Para ajustar, use `Ordens__Rotinas__IntervaloMinutos` (padrão 5) ou desligue com `Ordens__Rotinas__Ativas=false`.
 
-### Chaves da sessão (fazer backup)
+</details>
+
+<details>
+<summary><strong>Repasse ao técnico</strong></summary>
+
+Cada retirada **conferida** pelo estoque gera um crédito de R$ 5,00 para quem retirou (`Ordens:ValorPorRetiradaCentavos`; mudar o valor só vale para as próximas). O técnico vê quanto tem a receber na tela dele. O financeiro **paga por fora**, do jeito dele, e registra o pagamento em **Repasses**: o sistema junta os créditos em aberto num pagamento só, com data e valor, e o técnico vê o aviso. O **Controle do mês**, na mesma tela, lista todos os técnicos, CLT ou terceiro (o vínculo é só informativo). Não há integração de pagamento ([ADR-017](docs/adr/0017-sem-resgate-por-pix-e-resiliencia.md)).
+
+</details>
+
+<details>
+<summary><strong>Localização e mapa</strong></summary>
+
+O técnico manda só a **última posição**, com o app aberto. Só o gestor vê a equipe, em `/gestao/equipe`. Em produção, o mapa é real (OpenFreeMap), com visual **Imersivo 3D** (prédios extrudados, botão 2D/3D); na homologação, é a cidade simulada.
+
+</details>
+
+<details>
+<summary><strong>Chaves da sessão (fazer backup)</strong></summary>
 
 O volume `chaves` guarda as chaves do ASP.NET Data Protection, que assinam o cookie de sessão e cifram os segredos do 2FA. Se ele se perder, todos saem da sessão e **gestor e financeiro precisam configurar o 2FA de novo** (um gestor zera o 2FA na tela de usuários). Faça backup dele junto com o banco.
 
-### Desenvolvimento com recarga automática
+</details>
+
+<details>
+<summary><strong>Desenvolver com recarga automática</strong></summary>
 
 ```bash
 sh ferramentas/criar-env.sh homologacao                 # se ainda não tiver o .env
@@ -130,7 +227,10 @@ npm install
 npm run dev                                              # http://localhost:5173 (repassa /api para :5080)
 ```
 
-## Estrutura
+</details>
+
+<details>
+<summary><strong>Estrutura do repositório</strong></summary>
 
 ```
 backend/
@@ -160,61 +260,19 @@ docs/adr/                     decisões técnicas, com contexto e consequências
 .github/                      CI, segurança, modelos de issue e PR, rótulos do kanban
 ```
 
-Como trabalhar no repositório (branches, commits, PR e definição de pronto): [CONTRIBUTING.md](CONTRIBUTING.md).
+</details>
 
-## Decisões técnicas
+## Produção
 
-Todas estão em [docs/adr](docs/adr/README.md). Resumo:
+O servidor roda com HTTPS automático (Caddy) e as imagens prontas do GHCR. **A produção só recebe tag** (`vX.Y.Z`), com aprovação no GitHub. O passo a passo, do servidor vazio ao primeiro gestor, o backup e a limpeza do disco estão em [docs/implantacao.md](docs/implantacao.md).
 
-- **Monólito modular:** cada módulo tem domínio, banco e endpoints próprios, e o host só chama `AddModuloX` e `MapModuloX`. Ordens é o primeiro módulo; importação, estoque e usuários entram como módulos irmãos.
-- **O SQL revisado é a primeira migração:** gatilhos de só acréscimo, papéis e expurgo não saem do EF Core. A migração `ModeloInicial` aplica o arquivo, e mudanças novas entram como migrações novas.
-- **Dois usuários no banco:**
-  - `retirada_dono` aplica as migrações;
-  - `retirada_api` roda a aplicação e herda `retirada_app`, que não tem DELETE (RN12).
-- **Concorrência otimista:** a coluna `versao` sobe a cada mudança. De dois aceites ao mesmo tempo, só um grava; o teste `Dois_aceites_ao_mesmo_tempo_so_um_vence` prova isso contra o banco.
-- **Regras no domínio:** cada método da `Ordem` aplica a regra e lança `RegraDeNegocioException` com o código do documento (RN07, RN08…). A API devolve 422 com esse código.
-- **PWA:** fontes empacotadas e mapa sem servidor externo, então funciona offline. A API nunca vem do cache do service worker, para uma ordem cancelada aparecer na hora (RN07).
-- **Mapa:** MapLibre desenhando a cidade simulada a partir do GeoJSON. A API de mapa real entra no incremento 4 trocando só o estilo.
-
-### Bibliotecas de interface
-
-| Necessidade | Biblioteca |
-| --- | --- |
-| Base | React 19, TypeScript, Vite |
-| Estilo | Tailwind CSS 4, com os tokens da Netwise em `src/index.css` |
-| Componentes | padrão shadcn/ui (Radix UI + class-variance-authority) |
-| Dados e tabelas | TanStack Query, TanStack Table |
-| Formulários | React Hook Form + Zod |
-| Mapa | MapLibre GL |
-| Ícones e animação | Lucide, Motion |
-| PWA | vite-plugin-pwa |
-| Qualidade visual | Storybook, Playwright, axe |
-
-## Testes
-
-| Tipo | Comando | No CI |
-| --- | --- | --- |
-| Unidade, arquitetura e contrato da API | `cd backend && dotnet test` | Todo PR |
-| Integração com o banco e a API inteira (login, limites, comandos da ordem) | `RETIRADA_TESTE_BANCO=... dotnet test` | Todo PR |
-| Adaptador S3 das fotos contra um S3 de verdade | `RETIRADA_TESTE_S3=http://localhost:8333 dotnet test` | Todo PR |
-| Telas: ponta a ponta, visual e acessibilidade | `cd frontend && npm run test:e2e` | Todo PR |
-| Mutação do domínio (mínimo 80%) | `cd backend && dotnet tool restore && dotnet stryker --config-file stryker-config.json` | Antes da versão |
-| Carga e estresse | `k6 run testes-carga/ordens.js` (`CENARIO=estresse`) | Antes da versão |
-| Segurança | CodeQL e Dependabot; OWASP ZAP | Todo PR; antes da versão |
+Em produção não há carga fictícia: o primeiro gestor entra por convite, gerado na linha de comando.
 
 ```bash
-cd backend && dotnet test                           # domínio, arquitetura e contrato; os de banco ficam ignorados
-RETIRADA_TESTE_BANCO="Host=localhost;Database=retirada_teste;Username=retirada_dono;Password=...;GSS Encryption Mode=Disable" dotnet test
-
-cd frontend
-npm test                                            # Vitest: validação de arquivo e prazos
-npm run test:e2e                                    # Playwright em 390, 820 e 1280 px
-npm run storybook                                   # componentes nas três larguras
+docker compose -f docker-compose.yml -f docker-compose.producao.yml run --rm migrador convidar-gestor --nome "Nome do Gestor" --email gestor@empresa --url https://retirada.exemplo
 ```
 
-`RETIRADA_TESTE_BANCO` tem de apontar para um banco **de teste** com PostGIS. Os testes de banco criam registros nele.
-
-**Capturas de referência:** na primeira execução, o Playwright cria as capturas que faltam e passa. Gere a versão oficial com o mesmo navegador do CI: o job "PWA React" anexa as capturas novas no artefato `playwright`. Versione essas capturas em `frontend/e2e/telas.spec.ts-snapshots/`. Depois disso, toda mudança visual precisa de aprovação.
+O comando mostra o link (vale 48 h, uma vez só). A partir daí, o gestor cadastra os outros usuários pela tela de gestão.
 
 ## Observabilidade
 
@@ -226,17 +284,11 @@ docker compose --profile observabilidade up --build
 # Grafana em http://localhost:3000 (admin/admin), com Loki, Tempo e Prometheus já configurados
 ```
 
-## Situação do incremento 1
+## Situação
 
-Todas as funções do incremento 1 estão prontas:
-- login com 2FA e gestão de usuários;
-- importação da planilha;
-- rotinas automáticas de carência e de dias sem resposta;
-- telas do técnico, com contato, retirada, fotos e visita;
-- painel do financeiro, com detalhe e ações;
-- conferência e devolução na loja, inteira ou parcial.
+A versão mais recente publicada é a **v0.3.3**, em produção. Pendente antes da `v1.0.0`:
 
-Antes de chamar de versão, ainda falta:
-- **Conferir em homologação** com `docker compose up --build`, seguindo o roteiro em [docs/roteiro-de-demonstracao.md](docs/roteiro-de-demonstracao.md).
-- **Versionar as capturas de referência** das telas, geradas pelo CI no artefato `playwright`.
-- **Telemetria do navegador** (Faro), prevista no ADR-008.
+- **Ligar o CSP em modo bloqueio**, depois de olhar o console em produção ([docs/implantacao.md](docs/implantacao.md#content-security-policy)).
+- **Versionar as capturas de referência** das telas.
+- **Telemetria do navegador** (Faro), prevista na [ADR-008](docs/adr/0008-observabilidade.md).
+- **Login com Microsoft 365 e Google**, que depende do admin do M365 e do console do Google Cloud.

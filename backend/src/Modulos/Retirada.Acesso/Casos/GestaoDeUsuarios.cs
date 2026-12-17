@@ -38,7 +38,7 @@ internal static class GestaoDeUsuarios
             MudarAsync(id, s, db, r, h, "reativar_usuario", (u, agora) => u.Reativar(agora), ct)).WithSummary("Reativar usuário revogado");
         grupo.MapPost("/{id:guid}/vinculo", (Guid id, PedidoDeVinculo pedido, ClaimsPrincipal s, AcessoDbContext db, TimeProvider r, HttpContext h, CancellationToken ct) =>
             MudarAsync(id, s, db, r, h, $"vinculo_usuario:{pedido.Vinculo}", (u, agora) => u.DefinirVinculo(pedido.Vinculo, agora), ct))
-            .WithSummary("Mudar o vínculo do técnico: CLT (recebe na folha) ou terceiro (resgata por PIX)");
+            .WithSummary("Mudar o vínculo do técnico: CLT ou terceiro (informativo)");
         grupo.MapPost("/{id:guid}/zerar-2fa", ZerarSegundoFatorAsync)
             .WithSummary("Zerar o 2FA de quem trocou de celular: apaga o aplicativo e as chaves de acesso");
         grupo.MapPost("/{id:guid}/apagar", ApagarAsync)
