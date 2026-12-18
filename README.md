@@ -67,6 +67,7 @@ Primeira vez na máquina? Instale as ferramentas com [docs/ambiente.md](docs/amb
 | Regras, padrões e armadilhas (também para agentes de IA) | [CLAUDE.md](CLAUDE.md) e [AGENTS.md](AGENTS.md) |
 | Como as partes se ligam | [docs/arquitetura.md](docs/arquitetura.md) |
 | Tabelas e regras do banco | [docs/modelo-de-dados.md](docs/modelo-de-dados.md) |
+| Esquema completo, migrações e permissões do banco | [SCHEMA](docs/banco/SCHEMA.md), [MIGRATIONS](docs/banco/MIGRATIONS.md) e [PERMISSOES](docs/banco/PERMISSOES.md) |
 | Por que cada decisão foi tomada | [docs/adr](docs/adr/README.md) |
 | Colocar no ar, atualizar, backup | [docs/implantacao.md](docs/implantacao.md) |
 | Comandos do dia a dia | [docs/comandos.md](docs/comandos.md) |
