@@ -4,6 +4,8 @@ O banco é PostgreSQL 16 com PostGIS, no esquema `retirada`. O esquema nasce das
 
 Aqui só entra o desenho técnico (tabelas, colunas e relações). A explicação de cada regra de negócio fica no documento do projeto, fora do repositório.
 
+> **Documentos do banco:** [Esquema completo](banco/SCHEMA.md) (colunas e restrições) · [Migrações](banco/MIGRATIONS.md) (registro e como aplicar) · [Permissões](banco/PERMISSOES.md) (papéis e o que cada um pode). Este documento é o modelo: o desenho e o porquê.
+
 ## Diagrama
 
 As tabelas que o sistema usa hoje, com as colunas principais. A lista completa de colunas está em cada script SQL.
@@ -221,5 +223,5 @@ erDiagram
 1. **Script:** crie `Scripts/NNNN_nome.sql`, com o próximo número. Comece com `SET search_path = retirada, public;` e termine com os `GRANT` para `retirada_app`.
 2. **Classe:** crie a classe em `Migracoes/` com a data no nome (copie uma existente). O `Down` desfaz o script.
 3. **Mapeamento:** se o código lê ou grava a tabela pelo EF, mapeie no `DbContext` do módulo, com os nomes de coluna explícitos.
-4. **Este documento:** atualize o diagrama e as tabelas acima, no mesmo PR.
+4. **Documentos:** atualize o diagrama e as tabelas acima, o [SCHEMA.md](banco/SCHEMA.md), o registro em [MIGRATIONS.md](banco/MIGRATIONS.md) e, se mudar um `GRANT`, o [PERMISSOES.md](banco/PERMISSOES.md), no mesmo PR.
 5. **Teste:** rode os testes com `RETIRADA_TESTE_BANCO`. Eles aplicam as migrações num banco de teste antes de rodar.
