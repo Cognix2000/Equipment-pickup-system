@@ -455,3 +455,20 @@ Sem a validação, o sistema funciona, mas perde a proteção principal: quem ro
 ## Chave de acesso (digital ou rosto)
 
 A chave de acesso (ADR-012) fica presa ao `DOMINIO` do `.env`: o compose de produção passa o domínio e a origem `https://<DOMINIO>` para a API. Se o domínio mudar, as chaves cadastradas param de valer, e cada pessoa entra com a senha (e o aplicativo, se tiver) e cadastra de novo em **Minha conta**. Quem perdeu o celular pede ao gestor **Zerar 2FA e chaves**.
+
+## Content-Security-Policy
+
+O `web` (nginx) manda o CSP em modo **Report-Only** ([ADR-016](adr/0016-endurecimento-contra-xss.md)): o navegador só avisa no console, não bloqueia. A política está em `frontend/nginx-cabecalhos.conf` e vai na imagem `retirada-web`, então muda com uma nova versão.
+
+### Conferir antes de ligar o bloqueio
+
+1. Com a versão nova no ar, abra o app no Chrome, com o console aberto (F12 → Console).
+2. Passe por: login (senha e chave de acesso), `/tecnico/ordens` com o mapa em 3D, a câmera da retirada, `/gestao/equipe`, `/conta` com as notificações e o PWA instalado.
+3. Procure por `Content-Security-Policy-Report-Only`. Cada linha diz a diretiva e o endereço que seria bloqueado.
+4. Se aparecer um domínio que o app precisa (tiles, fonte), inclua-o na diretiva certa em `nginx-cabecalhos.conf`, no mesmo PR, e repita.
+
+### Ligar o bloqueio
+
+Com uma versão sem nenhum aviso: em `frontend/nginx-cabecalhos.conf`, troque `Content-Security-Policy-Report-Only` por `Content-Security-Policy`, abra o PR e lance uma nova tag. Para voltar atrás, volte ao `Report-Only` e lance outra tag (ou use [Voltar para a versão anterior](#voltar-para-a-versão-anterior)).
+
+Teste rápido no servidor: `curl -sI https://<DOMINIO>/ | grep -i content-security`.

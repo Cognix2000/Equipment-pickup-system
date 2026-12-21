@@ -34,6 +34,7 @@ flowchart LR
     Api -.->|logs, métricas, rastros| Obs
 ```
 
+- **Cabeçalhos de segurança:** o Caddy cuida de HTTPS e HSTS. O CSP e os demais cabeçalhos da página (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) vêm do nginx do `web`, pelo snippet `frontend/nginx-cabecalhos.conf`, incluído em cada `location` ([ADR-016](adr/0016-endurecimento-contra-xss.md)).
 - **Homologação local:** não tem o Caddy. O `web` (nginx) atende em `:8080` e repassa `/api` para a API.
 - **Produção:** usa as imagens prontas do GHCR, publicadas pelo workflow "Publicar imagens" ([implantacao.md](implantacao.md)).
 

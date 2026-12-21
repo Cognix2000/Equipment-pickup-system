@@ -33,14 +33,36 @@ function pinoDeOrdem(numero: number, destacado: boolean): HTMLElement {
   const pino = document.createElement('button')
   pino.type = 'button'
   pino.className = 'block cursor-pointer bg-transparent border-0 p-0'
-  pino.innerHTML =
-    `<svg width="34" height="42" viewBox="0 0 34 42" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">` +
-    `<path d="M17 1 C 8 1 2 8 2 16 C 2 26 17 40 17 40 C 17 40 32 26 32 16 C 32 8 26 1 17 1 Z" ` +
-    `fill="${cor}" stroke="#ffffff" stroke-width="2.5"/>` +
-    `<circle cx="17" cy="16" r="7" fill="#ffffff"/>` +
-    `<text x="17" y="20" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="700" ` +
-    `fill="${corNumero}">${numero}</text>` +
-    `</svg>`
+  // Sem innerHTML (ADR-016): o SVG nasce de nós criados um a um e o número entra por textContent,
+  // então nada que venha da ordem é lido como marcação.
+  const NS = 'http://www.w3.org/2000/svg'
+  const no = (nome: string, atributos: Record<string, string>) => {
+    const el = document.createElementNS(NS, nome)
+    for (const [chave, valor] of Object.entries(atributos)) el.setAttribute(chave, valor)
+    return el
+  }
+  const svg = no('svg', { width: '34', height: '42', viewBox: '0 0 34 42', 'aria-hidden': 'true' })
+  svg.append(
+    no('path', {
+      d: 'M17 1 C 8 1 2 8 2 16 C 2 26 17 40 17 40 C 17 40 32 26 32 16 C 32 8 26 1 17 1 Z',
+      fill: cor,
+      stroke: '#ffffff',
+      'stroke-width': '2.5',
+    }),
+    no('circle', { cx: '17', cy: '16', r: '7', fill: '#ffffff' }),
+  )
+  const texto = no('text', {
+    x: '17',
+    y: '20',
+    'text-anchor': 'middle',
+    'font-family': 'Inter,sans-serif',
+    'font-size': '11',
+    'font-weight': '700',
+    fill: corNumero,
+  })
+  texto.textContent = String(numero)
+  svg.append(texto)
+  pino.append(svg)
   return pino
 }
 
