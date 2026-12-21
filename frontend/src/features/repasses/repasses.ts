@@ -63,3 +63,25 @@ const formatoReais = new Intl.NumberFormat('pt-BR', { style: 'currency', currenc
 
 /** 1050 → "R$ 10,50". */
 export const emReais = (centavos: number) => formatoReais.format(centavos / 100)
+
+/** Vínculo do técnico: só informativo (ADR-017). O financeiro paga todo mundo por fora. */
+export const rotuloDoVinculo: Record<'clt' | 'terceiro', string> = { clt: 'CLT', terceiro: 'Terceiro' }
+
+export const folhaDoMes = z.object({
+  mes: z.string(),
+  totalCentavos: z.number().int(),
+  tecnicos: z.array(
+    z.object({ id: z.uuid(), nome: z.string(), situacao: z.string(), quantidade: z.number().int(), valorCentavos: z.number().int(), emAbertoCentavos: z.number().int() }),
+  ),
+})
+export const folhaDoMesQuery = (mes: string) =>
+  queryOptions({
+    queryKey: ['repasses', 'folha', mes],
+    queryFn: ({ signal }) => buscarJson(`/api/repasses/folha?mes=${encodeURIComponent(mes)}`, folhaDoMes, signal),
+  })
+
+/** "2026-11" do mês de uma data, no horário de Brasília. */
+export function mesDe(data: Date): string {
+  const partes = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', timeZone: 'America/Sao_Paulo' }).formatToParts(data)
+  return `${partes.find((p) => p.type === 'year')!.value}-${partes.find((p) => p.type === 'month')!.value}`
+}

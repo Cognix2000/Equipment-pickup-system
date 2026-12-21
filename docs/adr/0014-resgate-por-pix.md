@@ -1,6 +1,6 @@
 # ADR-014 · Resgate do técnico terceiro por PIX, pelo Asaas
 
-**Status:** Aceita. Complementa o repasse ao técnico (PR #36).
+**Status:** Substituída por [ADR-017](0017-sem-resgate-por-pix-e-resiliencia.md). Complementava o repasse ao técnico (PR #36). Nunca foi ligada em produção.
 
 ## Contexto
 

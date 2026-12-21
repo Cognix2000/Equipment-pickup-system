@@ -45,6 +45,7 @@ Papéis: `gestor`, `financeiro`, `tecnico`, `estoque` e `sistema` (este último 
   - frontend: Vitest, e Playwright e2e em 390/820/1280 px com axe;
   - carga: k6 em `testes-carga/`.
 - **Observabilidade:** OpenTelemetry, Grafana, Loki, Tempo e Prometheus (ADR-008).
+- **Resiliência:** toda chamada a serviço externo usa `HttpClient` nomeado com `AddResilienceHandler` (timeout curto + circuit breaker, sem retry quando a chamada tem efeito colateral). Hoje só o Web Push chama fora (ADR-017; veja `ServicoDeNotificacoes.AddClienteDePush`).
 
 ## Padrões do código (siga os existentes)
 
@@ -73,6 +74,7 @@ Papéis: `gestor`, `financeiro`, `tecnico`, `estoque` e `sistema` (este último 
 - **Cabeçalhos do nginx:** `add_header` dentro de um `location` cancela os do nível `server`. Por isso `frontend/nginx-cabecalhos.conf` é incluído (`include`) em cada `location` que tem `add_header` próprio. Novo `location` com cabeçalho? Inclua o snippet também. O CSP está em `Report-Only` (ADR-016): domínio externo novo entra na diretiva certa desse arquivo.
 - **Matar a API com `pkill -f`:** use `pkill -f "Retirada.Api.dl[l]"`, senão o comando mata o próprio shell.
 - **MinIO CE foi descontinuado.** Por isso o projeto usa SeaweedFS (ADR-011).
+- **Deploy da migração `0012`:** ela para de propósito se `resgate` ou `chave_pix` tiverem linhas. Rode a conferência de [docs/implantacao.md](docs/implantacao.md#se-vier-de-uma-versão-com-o-resgate-por-pix) antes de lançar a tag.
 
 ## Comandos
 
@@ -103,8 +105,7 @@ O documento completo de requisitos não está no repositório. O resumo abaixo f
 | RF18 | Parâmetros ajustáveis |
 | RF19 | Baixa no HubSoft |
 | Localização | O técnico manda só a última posição, com o app aberto; só o gestor vê a equipe (`/gestao/equipe`). Mapa real em produção (`Mapa:Estilo=real`, OpenFreeMap). Visual "Imersivo 3D" (Pedro, nov/2026): paleta bege quente aplicada ao Liberty, prédios extrudados em ambrado com sombra lateral, pitch 55° e 3D ligado por padrão, pins de ordem em formato de gota vermelho-laranja. `aplicarEstiloImersivo()` sobrescreve o paint do estilo Liberty em runtime, sem mudar a fonte de dados |
-| Repasse | R$ 5,00 por retirada **conferida** para quem retirou (CLT ou terceiro, igual; `Ordens:ValorPorRetiradaCentavos`). O CLT recebe na folha e o financeiro registra o pagamento; o terceiro resgata por PIX (linha abaixo) |
-| Resgate (ADR-014) | **Terceiro** aperta "Resgatar" (`/tecnico/resgate`) e recebe por PIX pelo **Asaas**, só do que o estoque já conferiu, para a chave PIX que o financeiro aprovou; o Asaas valida com o servidor antes de pagar (`/api/webhooks/asaas/validacao`) e o aviso `TRANSFER_DONE` traz o ID de Fim a Fim e o comprovante. **CLT** recebe na folha e só acompanha; o financeiro vê a folha do mês. Campo `vinculo` no técnico. `Pagamentos:Gateway` = `asaas`, `simulado` (homologação) ou `desligado` (padrão) |
+| Repasse (ADR-017) | R$ 5,00 por retirada **conferida** para quem retirou (`Ordens:ValorPorRetiradaCentavos`). O sistema **não move dinheiro**: o financeiro paga por fora, do jeito dele, e registra o pagamento em `/financeiro/repasses` (`POST /api/repasses/{tecnicoId}/pagamentos` junta os créditos em aberto num pagamento só). O técnico vê o que tem a receber. O **Controle do mês** (`GET /api/repasses/folha`) lista **todos** os técnicos. O `vinculo` CLT/terceiro é só informativo |
 | RN01 | Reimportar não duplica |
 | RN02 | Só cliente rescindido vira ordem |
 | RN03 | Carência de 48 h; o financeiro pode liberar antes |
@@ -124,7 +125,7 @@ O documento completo de requisitos não está no repositório. O resumo abaixo f
 
 RF10, RF17 e RF20 ainda não têm implementação. Peça a definição antes de começar.
 
-## Onde paramos (nov/2026)
+## Onde paramos (dez/2026)
 
 - **Em produção:** `https://pedro.devioslab.com.br`. O banco começou com dados de teste e, quando Pedro rodar `db/limpar-para-producao.sql` ([docs/implantacao.md, "Antes dos dados reais"](docs/implantacao.md#antes-dos-dados-reais-zerar-o-teste)), fica só o gestor `pedromendes211205@gmail.com` e os `parametro`. **A produção só recebe tag** (`VERSAO=vX.Y.Z`; o deploy recusa `main`). Quem lança a versão é o Pedro. O workflow **"Implantar na produção"** ([.github/workflows/implantar.yml](.github/workflows/implantar.yml)) atualiza o servidor por um **self-hosted runner** instalado no próprio servidor (rótulo `producao`), porque o SSH público é fechado pelo ufw — só a VPN WireGuard entra. Aprovação do Pedro pelo Environment `producao` no GitHub.
 - **Entregue depois do incremento 1:**
@@ -138,7 +139,7 @@ RF10, RF17 e RF20 ainda não têm implementação. Peça a definição antes de 
   | #43 | Valor do equipamento da planilha com ponto decimal (não vira mais milhar) |
   | #47 | Node 26 no CI e no guia do ambiente, igual ao Docker |
   | #48 | Backup diário cifrado (age), com cópia fora do servidor (rclone) e restauração (ADR-013) |
-  | #50 | Resgate do técnico terceiro por PIX pelo Asaas, vínculo CLT/terceiro e folha do mês (ADR-014) |
+  | #50 | Resgate por PIX pelo Asaas e vínculo CLT/terceiro (ADR-014). **Removido pela ADR-017**: o vínculo ficou, só como informação |
   | #52 | Importação tolerante: aceita planilha com só cliente+endereço+cidade (RF04 revisado) |
   | #53 | `System.Formats.Cbor` 11.0.0 para cobrir o advisory GHSA-vmv3-wvjp-wqpj (transitivo do Fido2) |
   | #54 | Carência ajustável por ordem: botão "Ajustar carência" no detalhe da ordem (RN03 revisada) |
@@ -156,16 +157,16 @@ RF10, RF17 e RF20 ainda não têm implementação. Peça a definição antes de 
   | — | Login do GHCR no deploy automático isolado em `DOCKER_CONFIG=$RUNNER_TEMP/docker`: o `docker login` com o `github.token` (que vence no fim do job) sobrescrevia o `~/.docker/config.json` do `cladmin` e o `sh deploy/atualizar.sh` manual dava `denied`. O deploy manual usa o token clássico `read:packages` |
   | — | Disco do servidor (84% de uso): `implantar.yml` mantém só os 3 `.env.bak.*` mais recentes a cada deploy; `docker-compose.producao.yml` reduz `max-file` de 5 para 3 nos logs `json-file` de todo serviço |
   | — | Bump `.NET 10 → 11` pelo Dependabot (PRs #98 e #99) entrou direto na `main` sem PR, acionando a guarda do ADR-006 (issue #100). Conteúdo analisado e aceito: bump válido, 263 testes passam. `CLAUDE.md` atualizado para `.NET 11` no mesmo PR `perf/indices-queries` |
-  | — | Endurecimento contra XSS (ADR-016): CSP em `Report-Only` + cabeçalhos num snippet do nginx incluído em cada `location`; `comprovante_url` do Asaas só grava `https://` (`Resgates.ComprovanteHttps`); pino do mapa sem `innerHTML`; regras de lint `react/no-danger`, `no-eval`, `no-implied-eval`, `no-new-func`, `no-script-url`; e2e `xss.spec.ts`. Falta olhar o console em produção e virar o CSP para bloqueio ([docs/implantacao.md](docs/implantacao.md#content-security-policy)) |
+  | — | Endurecimento contra XSS (ADR-016): CSP em `Report-Only` + cabeçalhos num snippet do nginx incluído em cada `location`; pino do mapa sem `innerHTML`; regras de lint `react/no-danger`, `no-eval`, `no-implied-eval`, `no-new-func`, `no-script-url`; e2e `xss.spec.ts`. Falta olhar o console em produção e virar o CSP para bloqueio ([docs/implantacao.md](docs/implantacao.md#content-security-policy)) |
   | — | `v0.3.3` publicada **manual**, fora do workflow "Publicar imagens" (billing do GitHub Actions esgotado, sem spending limit): build local (`docker build`) e `docker push` das imagens `retirada-api`/`retirada-web` para o GHCR, com o token OAuth do `gh` ampliado (`gh auth refresh -s write:packages` na máquina que builda, `-s read:packages` no servidor que puxa). Enquanto o billing não for resolvido, toda nova tag repete esse processo em vez do workflow |
+  | — | Sem Asaas/PIX + resiliência no push (ADR-017): somem o resgate, a chave PIX, o gateway, a conciliação e os webhooks (migração `0012` com trava: para se houver linha em `resgate`/`chave_pix`; apaga as tabelas e `repasse_credito.resgate_id`). "Folha do mês" virou **Controle do mês** com todos os técnicos. O push passa por `HttpClient` com timeout de 5 s + circuit breaker (`Microsoft.Extensions.Http.Resilience`) e orçamento de 10 s por envio; sem retry. Os envs `PAGAMENTOS_*`/`ASAAS_*` são ignorados |
 
 - **Versão:** a última é a `v0.3.3` (no `8bb5383`). Existe também a tag `v.0.3.0`, com ponto extra, criada por engano; não crie outras assim, use sempre `vX.Y.Z`. O agente não tem permissão para criar release: quem cria é o Pedro.
-- **Pagamento pelo cliente:** fica **manual** (decisão de nov/2026, Pedro). O cliente paga por fora do sistema — nada de integrar PIX do cliente pelo app. Mantido o resgate ao técnico por PIX (ADR-014), que é outro fluxo.
+- **Pagamento pelo cliente:** fica **manual** (decisão de nov/2026, Pedro). O cliente paga por fora do sistema — nada de integrar PIX do cliente pelo app. **Pagamento ao técnico:** também por fora (dez/2026, ADR-017): a Netwise não usa mais o Asaas.
 - **Próximos pedidos do Pedro, nesta ordem:**
   1. **Microsoft 365 e Google** no login (ainda a fazer): dependem do admin do M365 e do console do Google Cloud. A senha + TOTP (opcional) + chave de acesso passwordless já atendem o desktop sem digital.
 - **Limpeza do disco:** o `deploy/limpar-disco.sh` roda num timer do systemd todo dia às 03:30, apagando imagens Docker não usadas, cache de build, backups antigos do `.env`, cache do apt e logs do journal com mais de 7 dias ([docs/implantacao.md](docs/implantacao.md#limpeza-diária-do-disco)). O `deploy/atualizar.sh` também apaga a imagem da versão anterior logo depois de cada deploy (`docker image prune -af`, não só `-f`), para não esperar o timer e arriscar o disco cheio no próximo `pull`.
 - **Backup na produção:** o script está pronto, mas falta o Pedro gerar a chave do age, preencher `BACKUP_*` no `.env`, configurar o rclone (ou o Veeam) e agendar no cron ([docs/implantacao.md](docs/implantacao.md#backup-automático)).
-- **Resgate na produção:** o código está pronto e desligado. Falta a Netwise abrir a conta no Asaas (CNPJ, só para os resgates), pôr a chave e o token no `.env` e configurar os dois webhooks ([docs/implantacao.md](docs/implantacao.md#resgate-por-pix-asaas)). Conferir no ambiente de testes do Asaas o formato da chave de celular.
 - **Pendências opcionais, para antes da tag `v1.0.0`:** versionar as capturas de referência das telas e incluir a telemetria do navegador (Faro, ADR-008).
 - **Não comece funcionalidade nova sem o Pedro pedir.**
 

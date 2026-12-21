@@ -83,8 +83,6 @@ TRUNCATE TABLE
     posicao_tecnico,
     repasse_credito,
     repasse_pagamento,
-    resgate,
-    chave_pix,
     auditoria_acesso,
     convite_usuario
     RESTART IDENTITY CASCADE;
@@ -116,8 +114,6 @@ UNION ALL SELECT 'tentativas_contato',  count(*) FROM tentativa_contato
 UNION ALL SELECT 'empresas_parceiras',  count(*) FROM empresa_parceira
 UNION ALL SELECT 'repasse_credito',     count(*) FROM repasse_credito
 UNION ALL SELECT 'repasse_pagamento',   count(*) FROM repasse_pagamento
-UNION ALL SELECT 'resgate',             count(*) FROM resgate
-UNION ALL SELECT 'chave_pix',           count(*) FROM chave_pix
 UNION ALL SELECT 'auditoria_acesso',    count(*) FROM auditoria_acesso
 ORDER BY tabela;
 
