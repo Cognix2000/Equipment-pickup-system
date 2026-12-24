@@ -16,6 +16,7 @@ Mapa de tudo o que está escrito sobre o projeto, para uma pessoa ou um agente d
 | 7 | [adr/](adr/README.md) | Por que cada decisão técnica foi tomada | Antes de propor mudar uma decisão |
 | 8 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Branch, commit, PR e definição de pronto | Antes do primeiro PR |
 | 9 | [implantacao.md](implantacao.md) | Servidor de produção, HTTPS, atualização e backup | Ao mexer na produção |
+| 9b | [operacao.md](operacao.md) | Plantão: erros prováveis em produção, sintoma, causa e primeiro comando | Quando algo quebrar |
 | 10 | [roteiro-de-demonstracao.md](roteiro-de-demonstracao.md) | Apresentar o sistema, passo a passo | Antes de uma demonstração |
 | — | [README.md](../README.md) | Visão geral, como rodar e o que cada parte faz | Para conhecer o produto |
 
