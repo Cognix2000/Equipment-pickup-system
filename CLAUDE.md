@@ -49,6 +49,7 @@ Papéis: `gestor`, `financeiro`, `tecnico`, `estoque` e `sistema` (este último 
 
 ## Padrões do código (siga os existentes)
 
+- **Modelo de domínio rico, sem event sourcing nem repositório genérico:** o agregado `Ordem` tem setters privados e muda só por métodos de negócio; o caso de uso apenas orquestra. Detalhes em [docs/arquitetura.md, "Modelo de domínio"](docs/arquitetura.md#modelo-de-domínio).
 - **Um caso de uso por arquivo** em `Modulos/Retirada.Ordens/Casos/`. As regras ficam no agregado `Dominio/Ordem.cs` e lançam `RegraDeNegocioException("RNxx", "mensagem para o usuário")`.
 - **Todo comando da ordem passa por `ComandoDaOrdem.ExecutarAsync`.** Ele cuida de:
   - `Idempotency-Key`;

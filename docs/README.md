@@ -10,7 +10,7 @@ Mapa de tudo o que está escrito sobre o projeto, para uma pessoa ou um agente d
 | 2 | [CLAUDE.md](../CLAUDE.md) | Contexto completo: regras inegociáveis, padrões, armadilhas e requisitos | Sempre, antes de agir |
 | 3 | [ambiente.md](ambiente.md) | Instalar as ferramentas (Windows 11 ou Linux) e subir o sistema na sua máquina | Primeiro dia |
 | 4 | [comandos.md](comandos.md) | Comandos do dia a dia: Docker, .NET, npm, banco, Git e produção | Sempre que precisar |
-| 5 | [arquitetura.md](arquitetura.md) | Como as partes se ligam, o caminho de um comando e o ciclo da ordem | Antes de mexer no código |
+| 5 | [arquitetura.md](arquitetura.md) | Como as partes se ligam, o modelo de domínio, o caminho de um comando e o ciclo da ordem | Antes de mexer no código |
 | 6 | [modelo-de-dados.md](modelo-de-dados.md) | Tabelas, relações e regras do banco | Antes de mexer no banco ou numa consulta |
 | 6b | [banco/](banco/SCHEMA.md) | Esquema completo, registro das migrações e permissões do banco | Antes de mexer no banco, numa migração ou num `GRANT` |
 | 7 | [adr/](adr/README.md) | Por que cada decisão técnica foi tomada | Antes de propor mudar uma decisão |
