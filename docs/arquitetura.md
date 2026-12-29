@@ -70,7 +70,7 @@ flowchart TB
 | `Casos/` | **Um caso de uso por arquivo**: o endpoint, o que ele lê e o que ele grava | `RegistrarRetirada.cs`, `MeuRepasse.cs` |
 | `Infraestrutura/` | EF Core e SQL: mapeia as tabelas do esquema `retirada` | `OrdensDbContext.cs` |
 | `Portas/` | Interfaces para o mundo de fora, com adaptadores trocáveis | `IArmazenamentoDeFotos` (S3 ou pasta) |
-| `Rotinas/` | O que roda sozinho a cada 5 min | fim da carência (RN03), dias sem resposta (RN09) |
+| `Rotinas/` | O que roda sozinho a cada 5 min. `Lote.ProcessarAsync` trava as linhas com `FOR UPDATE SKIP LOCKED`, então duas instâncias não pegam a mesma ordem. Eventos de rotina usam `AutorDoEvento.Sistema` | fim da carência (RN03), dias sem resposta (RN09) |
 | `Importacao/` | Leitura da planilha, limpeza e prévia | — |
 | `Seguranca/` (Acesso) | Senha, 2FA e WebAuthn | `HashDeSenha.cs`, `CerimoniaDaChave.cs` |
 
@@ -83,6 +83,7 @@ O projeto usa um **modelo de domínio rico** (DDD pragmático) dentro de um mon�
 - **Regra no domínio, não no caso de uso.** O caso de uso orquestra (carrega, chama o agregado, grava). A regra violada lança `RegraDeNegocioException("RNxx", "mensagem")`, que a API devolve como 422.
 - **Máquina de estados explícita.** Em carência → Disponível → Atribuída → Concluída → Conferida, mais os desvios (Encerrada sem retirada, Cancelada, Devolvida na loja). Veja "Ciclo de vida da ordem".
 - **Ponto único de comando.** `ComandoDaOrdem.ExecutarAsync` cuida de `Idempotency-Key`, de `Versao` (concorrência otimista) e do evento, tudo na mesma transação (ADR-009).
+- **Decisão registrada.** A estrutura em pastas, o CQRS leve (consulta lê direto do banco) e o descarte de Clean Architecture completa e de controller/service/repository estão no [ADR-003](adr/0003-modelo-hibrido-dos-modulos.md).
 - **Fronteiras checadas.** Os testes do `NetArchTest` impedem o domínio de conhecer banco ou web e um módulo de usar o interior do outro.
 
 **O que o projeto não faz**
