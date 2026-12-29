@@ -70,9 +70,26 @@ flowchart TB
 | `Casos/` | **Um caso de uso por arquivo**: o endpoint, o que ele lê e o que ele grava | `RegistrarRetirada.cs`, `MeuRepasse.cs` |
 | `Infraestrutura/` | EF Core e SQL: mapeia as tabelas do esquema `retirada` | `OrdensDbContext.cs` |
 | `Portas/` | Interfaces para o mundo de fora, com adaptadores trocáveis | `IArmazenamentoDeFotos` (S3 ou pasta) |
-| `Rotinas/` | O que roda sozinho a cada 5 min | fim da carência (RN03), dias sem resposta (RN09) |
+| `Rotinas/` | O que roda sozinho a cada 5 min. `Lote.ProcessarAsync` trava as linhas com `FOR UPDATE SKIP LOCKED`, então duas instâncias não pegam a mesma ordem. Eventos de rotina usam `AutorDoEvento.Sistema` | fim da carência (RN03), dias sem resposta (RN09) |
 | `Importacao/` | Leitura da planilha, limpeza e prévia | — |
 | `Seguranca/` (Acesso) | Senha, 2FA e WebAuthn | `HashDeSenha.cs`, `CerimoniaDaChave.cs` |
+
+## Modelo de domínio
+
+O projeto usa um **modelo de domínio rico** (DDD pragmático) dentro de um monólito modular. Não é Clean Architecture completa, nem event sourcing, nem CQRS formal.
+
+**O que o projeto faz**
+- **Agregado com comportamento.** `Dominio/Ordem.cs` é a raiz do agregado. Os setters são privados, a ordem nasce por fábrica (`Importar`, `CriarManual`) e muda só por métodos com nome de negócio (`Liberar`, `Designar`, `RegistrarRetirada`, `RegistrarVisitaSemSucesso`…). Ninguém altera o `Status` por fora. Por isso o modelo não é anêmico.
+- **Regra no domínio, não no caso de uso.** O caso de uso orquestra (carrega, chama o agregado, grava). A regra violada lança `RegraDeNegocioException("RNxx", "mensagem")`, que a API devolve como 422.
+- **Máquina de estados explícita.** Em carência → Disponível → Atribuída → Concluída → Conferida, mais os desvios (Encerrada sem retirada, Cancelada, Devolvida na loja). Veja "Ciclo de vida da ordem".
+- **Ponto único de comando.** `ComandoDaOrdem.ExecutarAsync` cuida de `Idempotency-Key`, de `Versao` (concorrência otimista) e do evento, tudo na mesma transação (ADR-009).
+- **Decisão registrada.** A estrutura em pastas, o CQRS leve (consulta lê direto do banco) e o descarte de Clean Architecture completa e de controller/service/repository estão no [ADR-003](adr/0003-modelo-hibrido-dos-modulos.md).
+- **Fronteiras checadas.** Os testes do `NetArchTest` impedem o domínio de conhecer banco ou web e um módulo de usar o interior do outro.
+
+**O que o projeto não faz**
+- **Não é event sourcing.** O estado atual fica na tabela da ordem. `evento_ordem` é histórico só de acréscimo (RN12, protegido por trigger), usado como trilha de auditoria; o estado não é reconstruído a partir dele.
+- **Não é arquitetura hexagonal estrita.** Só o armazenamento de fotos tem porta e adaptador (`IArmazenamentoDeFotos`, ADR-011). O resto usa o EF Core direto, sem repositório genérico.
+- **Não é CQRS formal.** Não há modelos separados de leitura e escrita; os casos de uso só se dividem entre comando e consulta.
 
 ## O caminho de um pedido
 
